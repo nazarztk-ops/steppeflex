@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SteppeFlex Twin</title>
+<style>
+  :root { --ink:#1c1f23; --quiet:#5b6169; --line:#d7dade; --bg:#f2f4f7; --card:#fff; --navy:#000a26; --blue:#1971C2; --red:#E03131; --amber:#E67700; --green:#2F9E44; --mint:#34e5a0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 "Segoe UI",Arial,Helvetica,sans-serif; color:var(--ink); background:var(--bg); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:8px 22px; background:var(--navy); color:#fff; border-bottom:2px solid var(--mint); }
+  header .brand { display:flex; align-items:center; gap:18px; min-width:0; }
+  header img { height:66px; width:auto; display:block; }
+  header p { margin:0; color:#b9c4dc; font-size:13px; max-width:780px; }
+  .lang button { background:transparent; color:#fff; border-color:#52608a; }
+  .lang button:hover { background:#14224d; }
+  .lang button.on { background:var(--mint); color:#00122e; border-color:var(--mint); font-weight:600; }
+  button { font:inherit; padding:5px 12px; border:1px solid #9aa0a6; background:#fff; color:var(--ink); border-radius:3px; cursor:pointer; transition:background .15s, border-color .15s, color .15s; }
+  .presets button:hover { background:#eceef0; }
+  .presets button.on { background:#1F3864; color:#fff; border-color:#1F3864; }
+  main { display:grid; grid-template-columns:340px 1fr; gap:14px; padding:14px 22px 30px; max-width:1500px; margin:0 auto; align-items:start; }
+  @media (max-width:950px) { main { grid-template-columns:1fr; } header p { display:none; } }
+  #controls { position:sticky; top:8px; max-height:calc(100vh - 16px); overflow:auto; }
+  @media (max-width:950px) { #controls { position:static; max-height:none; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:4px; padding:12px 14px; margin-bottom:12px; }
+  h2 { margin:0 0 8px; font-size:13.5px; font-weight:600; }
+  h2 small { font-weight:400; color:var(--quiet); }
+  .presets { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+  .group { border-top:1px solid var(--line); margin-top:10px; padding-top:8px; }
+  .group > span { display:block; font-size:12px; font-weight:600; color:var(--quiet); margin-bottom:6px; }
+  .ctl { margin:0 0 8px; }
+  .ctl .row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .ctl label { font-size:13px; flex:1; }
+  .ctl .num { display:flex; align-items:center; gap:4px; }
+  .ctl input[type=number] { width:80px; height:28px; padding:0 8px; font:inherit; font-variant-numeric:tabular-nums; text-align:right; color:var(--ink); border:1px solid #c4c8cc; border-radius:3px; background:#f7f8f9; -moz-appearance:textfield; appearance:textfield; transition:border-color .12s, background .12s, box-shadow .12s; }
+  .ctl input[type=number]::-webkit-outer-spin-button, .ctl input[type=number]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+  .ctl input[type=number]:hover { border-color:#8a9097; }
+  .ctl input[type=number]:focus { outline:none; border-color:#1F3864; background:#fff; box-shadow:0 0 0 2px rgba(31,56,100,.18); }
+  .ctl .u { width:52px; font-size:12px; color:var(--quiet); }
+  .ctl input[type=range] { width:100%; margin:2px 0 0; height:14px; accent-color:#1F3864; }
+  .verdict { margin:0 0 12px; padding:10px 14px; background:#fff; border:1px solid var(--line); border-left:4px solid var(--mint); border-radius:4px; font-size:14.5px; }
+  .kpis { display:grid; grid-template-columns:repeat(3,1fr); gap:0; background:var(--card); border:1px solid var(--line); border-radius:4px; margin-bottom:12px; overflow:hidden; }
+  @media (max-width:1150px) { .kpis { grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:600px) { .kpis { grid-template-columns:1fr; } }
+  .kpi { padding:9px 14px; border-right:1px solid #e6e8ea; border-bottom:1px solid #e6e8ea; }
+  .kpi .l { font-size:12.5px; color:var(--quiet); }
+  .kpi .v { font-size:20px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .kpi .v small { font-size:12.5px; font-weight:400; color:var(--quiet); margin-left:4px; }
+  .kpi .s { font-size:12px; color:var(--quiet); }
+  .kpi.hl { background:#eef6f1; } .kpi.hl .v { color:#1b6e36; }
+  .chart-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .chart-head input { width:220px; accent-color:#1F3864; }
+  .seg { display:inline-flex; flex-wrap:wrap; } .seg button { border-radius:0; margin-left:-1px; padding:4px 12px; } .seg button:first-child { border-radius:3px 0 0 3px; margin-left:0; } .seg button:last-child { border-radius:0 3px 3px 0; }
+  .seg button:hover { background:#eceef0; } .seg button.on { background:#1F3864; color:#fff; border-color:#1F3864; position:relative; }
+  .pick { display:flex; gap:14px; flex-wrap:wrap; margin:2px 0 8px; }
+  .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; color:var(--ink); margin:2px 0 6px; }
+  .legend i { display:inline-block; width:16px; height:4px; border-radius:2px; vertical-align:middle; margin-right:6px; }
+  .plot { position:relative; }
+  svg { width:100%; height:auto; display:block; }
+  .tip { position:absolute; pointer-events:none; background:#fff; border:1px solid #9aa0a6; border-radius:4px; padding:6px 9px; font-size:12px; line-height:1.5; box-shadow:0 2px 8px rgba(0,0,0,.12); white-space:nowrap; opacity:0; transition:opacity .1s; z-index:2; }
+  .tip b { font-variant-numeric:tabular-nums; } .tip i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:5px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:1150px) { .two { grid-template-columns:1fr; } }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  td, th { text-align:left; padding:4px 8px 4px 0; border-bottom:1px solid #e6e8ea; vertical-align:top; }
+  td:last-child { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  details summary { cursor:pointer; font-weight:600; font-size:13.5px; }
+  details p, details li { font-size:13px; color:#33383e; } details ul { padding-left:18px; margin:6px 0; }
+  footer { color:var(--quiet); font-size:12px; padding:0 22px 24px; max-width:1500px; margin:0 auto; }
+  /* motion */
+  @keyframes rise { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+  @keyframes draw { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+  @keyframes grow { from { transform:scaleY(0); } to { transform:scaleY(1); } }
+  @keyframes fade { from { opacity:0; } to { opacity:1; } }
+  @keyframes flow { to { stroke-dashoffset:-24; } }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .card, .kpis, .verdict { animation:rise .45s ease both; }
+  section > .card:nth-child(3) { animation-delay:.05s; } .two { animation:rise .45s .1s ease both; }
+  .anim .ln { stroke-dasharray:1; animation:draw 1s ease both; }
+  .anim .ar { animation:fade .8s .5s ease both; }
+  .anim .bar { transform-box:fill-box; transform-origin:bottom; animation:grow .6s ease both; }
+  .fl { stroke-dasharray:6 6; animation:flow 1s linear infinite; }
+  .rotor { transform-box:fill-box; transform-origin:center; animation:spin 4s linear infinite; }
+  @media (prefers-reduced-motion: reduce) { *, .fl, .rotor { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img alt="SteppeFlex Twin" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwMDAgQDAwMEBAQFBgoGBgUFBgwICQcKDgwPDg4MDQ0PERYTDxAVEQ0NExoTFRcYGRkZDxIbHRsYHRYYGRj/2wBDAQQEBAYFBgsGBgsYEA0QGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBj/wAARCACEASoDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD4U70tFFe+eeFFFFAwpaSigQUUUUDCiiigQUUUUAFLRiimAGiilxQAlFLigkA4JAPoTQAgFGK2tL8I+KtbIGj+GtYvwehtrORx+YGK7DTvgD8XdSAMXgq7gU/xXcsUH6M2f0q40py+FNnnYnOMDhdMRXhD1kl+bPNaXFe2Wn7K3xVuADNHodpn/nrf7iP++VNbMP7H/wAQpFzJ4g8NRn0EkzfyjqnQqLeJ5c+McljviofJ3/K589YpMV9GH9jnx+R8viXw2T6Hzx/7Tqlc/sgfFKFSbe+8OXOP7t3IhP8A31HUOEluiqfF2Tz+HEx/L8zwHFJivXdR/Zm+M2nRl/8AhFY7xR3s72GQn8CwP6VxOtfDrx74cUvrng3XLGMdZJbN9n/fQBH61HMj1MPmuCxOlGtGXpJP9TmKKAckgc46+1LTO8SiiigB0UUs86QQRSSyyMESONSzOxOAAB1JJAArY8X+FdU8EeNr/wAKa2bb+0tPZYrpLeTzFjkKKzRlv7yltrY4DKwycZr6K/ZG+HGnW0XiH9oTxpbK3hzwVby3FlHKPlub2OPfkevljbj/AG3T+6a+aNZ1a+1/xJqGu6nIZL3ULmS7uHP8Ukjl2P5sayU+aTS6FuNo3ZRooorQgKKKKAClxSUUAFFFFABRRRQAUUUUAFFLRiiwCUUuKKYAKMUue1TWtpdX94lpZW01zcOcLFChdm+gFNJt2QpSUVd7ENB4GTwPWvVvDPwI8SaoY5teuYtIgbnyhiacj/dB2r+J/CvQ4dA+DHw02SavLZ3WoJz/AKY32ufPtEowv/fI+texRyLEyj7StanHvLT8N/yPlcbxfgqM/Y4ZOtU7QV/x2+654J4f8E+LPFMgGgaBfXqd5lj2xD6u2F/WvVvD37MfiW/KP4g12w0xDyYrZTcy/n8qg/ia09c/aUhgjNt4T8OllXhJ9Rbao+kSf1YV5nr3xg+IniAMl14lubWBuPI0/wD0ZP8Ax35j+JNN08uoaOTqPy0R5sq3FGY/woQw0H1fvS/Vfeke8w/BL4K+DbcXHi7WPtDLyTquoLAp/wC2abSf1qZfiz+z74JBj8OaLa3UqdG0vS15P/XWTH55NfJTySSzmaV2klblpHO5j9SeTSdetZSzGMdKNNR/FmL4Eli9c0xtWr5J8sf/AAHX8LH09qn7XsgQx6D4JwBwHv73j/viNf61xmpftS/FC8J+xHRdMXt9ns95H4yM38q8UxzRiuaeOrz3kelhOA8hwvwYWL/xXl/6U2j0O9+OvxcvmJk8dalFntbCOEf+OqKwrn4kfEK8Ym58deI5CeudRlH8mFczikxXPKc5bs92jlGAoaUqEI+kYr8ka8nizxTIcyeJtaYnu1/Mf/ZqavivxQh+TxLrSn2v5h/7NWVikxUanYsNSStyr7jqLX4l/ESxYG08d+JIsdMajMf5sa6LTf2gvjHpcgaHx3qE4H8N4kc4P13KTXmpFJxmpcU9zCpluDq6VKMX6xT/AEPV77453HiVRH49+HngzxGpPzXH2NrK5/CaFgR+Vc3qMfwy1vdLocus+Fbk8i11NhqFpn0E8aiVB/vRt9a4zHNJU+zS20KpYClR/g3j5J6fc7r8Cxe2U1hc+VK8Mqn7ssEgkjceqsOv8/UCtPwd4T1jx14+0jwh4fgE2papdJawKegLHlm9FUZYnsFNYfSvsf8A4J4+HtKv/jF4p8Q3loJr3S9MiSzkY8RedIyyED+8VQLn0LDvU1ZuEHI76cbtJnoH7W8mjfBP9jHwv8EvC7+WNSkSCQjhpoYMSzyvjvJM0ZP+8RX57/WvoL9sf4nWfxJ/aYvV0a/jvNF0KBdKtJYTmORlJaZ1PQgyMVyOoQV8/Y4qMNDlhd7sqq7yCkp3akroMxKKKKACl/CkooAKKWkpAFFLRTAKMUvOKKAEFLRSd6ACpIIJrm4S3t4ZJpZDtSONSzMfQAda6Pwr4H1XxO32hStnpyH97ezcKAOu0fxH9B3Ndg3izwd4CtnsvB9kmqaiRtl1CY5Un/eHLD2XA969fC5U5wVfFS9nT7vd/wCFbv12PIxeaqE3Qw0PaVOy2X+J7L03I/DnweuJLcan4wvV0yyUbmgR1EgH+25+VP1P0rpH+I/gDwLZNp3g7SkvpcYaSD5EY/7crZZ/wyK8p1PW/E3jG4uJL68lukt4XumgDBIokXGSqdOMj1NYOOa6v7Xo4RcmXU+V/wA0tZP9EedPIa2PanmlVyX8kdIfPqztPEHxU8Z+IA8L6m1haNx9mscxLj0Lfeb864zJJJ7nkn1pAKdivGr4iriJc9WTb8z3MLg6GEh7PDwUV5K3/DiYNLil2ml21lY6LiDpRg07B9KXaaLCuNo707bW94W8L/8ACSXN8Z9YstIsrCAXFzd3SSSBVMixgKkaszMWdQBx7kU1FvRClNRV2c/Sc56V6Qlh8MtFG5bTXfFlwo63Ui6Xa5/3I98rD6ula/jC3+G6eIm0688Fz6Gi2drMt14fvHYqZLaOVt0FwXV+XPR0J9c81t9Vqdjn+uQvZJ/1+P4HkGPSkre8X6BH4Y8aX2hw3rXsVuUKXDReUZFeNZFJTJ2nDgEZPIPNZEVvNMkrRoWEUZlc/wB1cgZ/Nh+dYNWOmMk0miCm4qQiuw8CfCrxz8R7ib/hFtEaazt2xdandSLbWdrxn95PIQinHO3JY9gamTUVdlq70RxfNb3hPwR4v8d62ukeDfDepa5eE4MVjAZPL93b7qD3YgV9G+Gvhd+y38NMah8Yvi1a+NNViOW0Dwr5k9sG/utLHzJ/31GPrXd3n7dfgbwToQ8PfBj4PxWOnx8RfbXjs4h/tGGEMWJ9SwNc0q0npCNzVQS+JnB6H+wB8aNRs47jV9V8K6HuXc0U93JNJH7N5cZXP0Yj3r6D+Fvw3+C3w3/Zs8UaHp3xB0m/8QalaTaVrOuaJqf+kSzksEggUNkEF1VVUZYnvmvkH4m/tZfGb4oaRc6Jqeu2+kaNc8S6do0P2dZF/uvISZGX1BbB7iu0/Z38P2l/+xt8e9VaytmvrSxgktbny182Bo4pJMo+MoeAeCOgrGrCo43qP7jWDje0UfN/iXwt4i8HeI5/D/irRLzSNTt+JLS7iMbj3HYqezDIPY1lV+k3wz8V/DX9sL4AnwH49jgPjnTbARS3E0S/ao3C7RfWz9SCdpdR0JIYYIJ/P3x/4G8QfDb4jap4L8T2og1HT5jG5XOyVTykqE9UZSGB9D6g1vSq8zcZKzRnOFtVsc2KKAaK3MxtFKaSgApcCkoyaAFooooAKUUmOaWgBaQ9aKTNAATXZaR4b0vSNNj8QeM2ZIHG610xP9dde7D+FP8APHenp8Fn4as4tY1a3S51GVRJZWD9EHaaUendV79axNQ1G91bUZb/AFC4e4uJDlnb+QHYewr1KUaeDSqVlzVOkXsvOXfyj832fm1XUxTcKT5YdZLd+Ue3nL7u62vEfjPVfECi0+Wy0xMCKwt/lQAdN2Pvfy9BXOYNApw5rjxGJq4mbqVpXb/r+kdVDD08PBU6UbL+v6uen/BXwfd+LT4+FvCXWw8HahdbsZw42bB9ThvyrzAc8gcHkV9W/sfaBql74T+IWo6fHZRLLDBpss18uY54XDtNBnPy/LhiSPTkV8t3tpJY6lcWUsRikgleJ4yQdhViCMjg4xisIwd2wjXUpyp9rfiQClx3rqtG+GvjvXbP7Zp3hXUvseM/bLiP7NBj182UqmPxrfPwc1OHQTql14y8FwD7QLURNqhYeaULhDKsZiBwCfvY961jTk1dImeIpxfK5K55yBTgtdpdfCrx3Z2RvU0CTUbQDcbnSZ4r+MD1JgZsD64rkxHgZPT17Vag+pPtYy+F3IQlWLSwvL+8S0sbS4up3+7DBE0jt9FUEmtPR/Dmt69L5eiaPf6iw6/ZLd5QPqVBA/GvTbK18WeCfg2bG6i1TQZ73W3LBWa3eeIWyYyVILKCT7ZzW9LDupJROavi1SXn2ONi+EPj5oDLe6LFpQ2GRU1a9gsXcf7KSurd+4A962dE8H+J/DfhHxi+taFfWMUlhbIk8keYpD9thOFkXKNwOxNZ8XDXLSZdpoXjLHknOOp79KdavcQ6Xe2Uc8iW8yLuhVyEYh1IJXoTx1r0Y5dySTTOCeOnNOLt0/rcxTFlDn0Nb3jtTN4sdgOP7Osh+VlCKo+RxgDtWh4lBudXaQH/AJdLdc/7tui/0rqdHqYqt7y/rsZfxShd/i7qSIrO7JagKqkkn7LDwBW54R+F3i2Xw/4juNQ8LXdv9o0h47H7dcR2ReYzwkYSYqzjaG7AdOeQK7DV18GaL8ZLTxHd3XiJ9StJbG8dYIYPJQpbwnYMvvbOB82Vx6GuHs53ZdXku2aaS6sZI2eQlmYl0PJPJ6V5kMvlO7lodX1+0Ixh2X9dDiNc8M+IPDV6LTX9E1DS5jyqXcDR7h6qSMMPcE1mmSY2otmkkaANv8osSm7GN23pnHevSbya6b4IavZz3Ez28Wr2DQxPIxSMmO6yVUnC5wM49K5Hwz4bn8UeIF0yC9trRfJluJLq43GOKOKNpHJCBmPyqcAAkmuKth3CfJuehRxXNBzeljnz0x0HoKaRXqEfgb4fRaddG78Za7cTxBMXFlo6CBdzbfuyTCRh+C1x/inw0vh27svs+qQ6nZ31t9qtrqKGSHcnmPGQyOMqwaNvUdME1FTDzgryVjSliqdR2i/zOd719yfshaT9u/Yp+NCbATex3VuMjqV084/V6+HSK/R39hbSRc/sf+K42Xi/1e8ix6j7LEn9a87F6QO+h8R+eXhnxLrvhDxPp/ibw1qdxpuq2LrNb3UDYZGx+RBGQVPBBIPFfXfjLU9A/bG+Bv8Ab+k2dvY/GLwnaGS60qHg6raA5fyM8uM/Mq8lGJTo4Y/GbIYz5ZGCvykfTitHw74i13wj4osvEfhrVLjTNVsZRLb3du2HjYfoQRkEHggkHg1pOnzWa3Qozto9jKIKtggg+hGKWun+IHijTvGnjm48UWOgxaLPqCLPqFrA+YDdkfvpIVxlEdvn2HO0swBxiuYrSN7aiYUh60tNNMQUuTSUtACU4UlGPegBc0UmaKACtbTIrextv7bvoklCsVtLZ+k8o6lh/cXgn1OF9azoIhPOqM+xerv12qOp/KpL66N5ch1Ty4kURxRZ/wBWg6D69ST3JJrejJU/3j36evf5fn5XMaqc/wB2tuvp2+f5edhl1dXN9fS3l5M808rb3kfqxNR45q1DpuoT6bNqEGn3ctnAwWW5jhZooyegZwMKT6E16t4R8D+Bovhnp/jPxc07w3Tyq0s96be1iKymNUCRI08znG4hSoA6kdamEJ1pPXXdtv8AzIrV4YeKutNkkvwsefeE/BviHxvrbaT4cskublUEj+ZPHAkalggLO7ADLMoHOSSAK7DV/gve6FHapqnjfwlBd3CuwgM9wyrskaNgZVhKZDowIz2613/w4l+Fz65cf8IndJZajdSWUa2l9dunmhb6GQrCsy/M2IyceaT2wSeMv4q3kBfSbmVjGgS+YGTgtnULhuPWvQw2BhOm5yl9zPKr5jV9sqcFZea1PWfgJoc3hX4CeL9Nv7vTL46j/aDxTabdrcxgJp4ByV6H5uhwelfO0nw3F3btrGoeLdE02O+h+2Q27rPcTBHyVLrHGQg655OPSvSvg/8AGbwT4b8OXfh7XGvrRGg1CU3DIpWZprcRiNOTtb5BgsMEtzgCvMNZ+LHiKa5it/Ck8nhrS7VFhtoLFtszxKTs8+XlpWweRnZnooonLDwio3b9PVmNCOMdecrWba1e1rfPsd18TJri7+KOsx3V1JcrBceTHvdnVQqqMKG+6OOnFYl8W/4VK8JZudbjfb/27OKztL+IljrGj36+Pjc3OowpHJZ6lawobq6YHa0U7nAfKkESNyvl4+bNa9wun6r4AW78P3bXcDTi5ntpWQXNptUxnzI1P3ckYkA2kMOhyK9Oli6NamoJ2fY45UKuHn760XXoZHgW4stJ+JOianfTLbW0F2jzTYPyJ3J2jJHsM1peGrLwj4W1uLVp9Xn1q7t45BDBDpS/ZjK0bIhYztlgGZW/1f8ACOKx9O0nUNU1m00jSrG4vdRvJVgtrSBN0k0jdFUev6AAk4ANfQ9/J4D/AGVNJtX1a30zxX8Y7iETxW0p82x8PBlyrN/ek9Dwx6jYvLcWLrUqLSavJ7L/AD7I78PQqYi8k7R6v/IpaZ8H/iNrnhUeKPip45TwH4Vdd/m67cGJpVx/yzs1Kjp2YKfY1VS6/ZI8O2l2F/4TzxtLZhfNnjC2FvJucKNgOxup79q8E8XfEbxL478T3niTxR4iutY1CW1kQyXEnyxhiPlRPuoo9FAFc7BqkY0u/jeZPMmMZChhg4cH+lYSrVZfxKlvKOi+/c6Y0KdNWp077avfftsfTFn4i/ZM8Q6ddS3HhL4g+FY4Qm66t7xLsLvbaDsZmJGRzgU27+A8HiXRbjxB8EfGeneP9MgG6ewhH2bU7YdcPbtgt+GCewNfM0F8q6XeQvMgDiPADDnDVp+H/FOqaDqkWs6LrFxo99aXAnhu7Ofy5EyMYBB9uQeD3pU61WFvZ1HftLVf5r7yp0ac7qpT0vutO33nUNatFNJDLG8csbmOSORSrIw4Ksp5BHcHmi7iMkjMR/yzC/koH9K9w8N+LfCH7T1nHoPiKbS/D3xfjh2afraqIrXxBsHENwq8LLjoRz3XjKV5XfaLd6N4mudA8UGLw/e2cpgvV1FwgtSOpYjOVxyCudwI25yK9jA5hTxCcZ+7Jbry7p9jx8dgqmGanHWL2f6PzI/GG2bxdczEgAxwDJPpBGP6VipDtaRMDJXaQe3SrviX4l6dp0Ma+A7zffXS7rrVp7VUlhVQEWKJW3eWTs3s4JJDheMHOZ4f+Jlzc3J03x5Lc6zpsxUG9+Q3tqQ2d6SlSXGCVKOSCCMYwKh5nRjNQtp3JhgMQ6XPb5dTsvDC3o8F6va2Gk2+pXU1/ZCKGWxW7IO24+ZUYEbueuOM1pND4pjt7+9v/CmkXJjsri2k1W2tIRJahojGwaS2IGRuwQ4OMjOOK8z8R/EZrvQE0bwtY3eg2kpMl9i682W5YFgimVVUmMI2NhGMkk54xxek6tqeg6rFqWiX02nXkW7y7i2bY67lKnB9wSK462ZUuf3YJrv1OijldaUHKUuV9v6/4J6AYglpcREbvNCjj2bNX/EXg688ReHfC13DrWg2Fvb6W8LC+vhHIG+13DcRqGcjDDnGKnfxF4P1xLLVdS8VWmnahewJ9rgNjMwjuFUK7v5alVVyN4K5+8cqKvatp9lp9rYTeIdc0/TLMWu+GZJBcm7jMrYeCNCTIDu+9wvByRg13VnhsTTV526nLTqYjDzXuu/o/wAO55n4i8Fy6DpEOqQ63peqWck/2YyWZlVo5Nm/ayyIpxjowyDX6O/sJ2gt/wBkS2cgYudXvJPr86p/7JXwJq+q+GNc8HjRtBvrw3a3/wBqFvf2wiaZRCV+RkZlz/skgnHGa/R79jrT/wCz/wBjjwqCNpme7nI7/NdSdfyr5TNqcIxvTd43/Q+qyutOelVWkflX4psjp/jjWtPxj7PqFxDj02ysv9Kx67r4z2P9mftF+PLDbtEPiC+UD0Bnc/1rhe9EXdJm73YUh9qXNJ1pgJmiiigYUlLSUDFFBpKM4HOAKVwF6Udq6aw+HHxD1SyF5pvgLxReWzDcJ7fSbiRCPUMExWDe2F9pl89lqVlc2dyn34LmJonX6qwBFCkmDTIQxVGUfxda1NFh0Jmkm1w6jMgKrHa6aFEkmT8xLsCFAA9CSSOmCayVcqcrgH1wKmF9eqNq3k6j0SQr/KncznFtWR2l5rPxA1TW/t2kprWmWsRZbG0s3kt4bOLgBIxkADAGT1JGTk0/XrTxt4su7e68RXOjW5t4jDCr3NpaLGpYu3yIRyWZmJIySSTXBu7ynMrtIf8AbJb+dM2qOiqPwocmc31eas4uKt/du/v5jtLPwjHZ3kN1N4/8L2E0TiRHjvHleNlOQRsXqCAa1bjRvCmoMsniH4ypeOpYgJY3NyV3HLYLHuSTXnHSj61PvWsmZTwVabu67XoofrFnpkWifBKAD7V8QPEt0e4tdICD82zVuL/hnm1Pzy+O7/H+zFED/KvKKOKjkfdmUsqlL4sRUfzS/KKPYo/EP7PFu3y+BfFd5j/nvfhc/XElXLX4i/AnT7lbi1+DV3JIh+VptQJ/mxrxIGko9mu7+9mTyGjLSdSo/wDuJP8ARo+k9A/aT8F+EdcTWfCvwnXTNQjRoku4b5UlVW+8A2wkZ74qG+/aP8F6jrNzq1/8FNFvb66kM091dzRySSuerMxhJJ9zXznniilKjGTvK7fqzP8A1awNrNSf/b8//kj6Qh/ab8MWwItvgf4YTt96P+kFTr+1XpcfMfwZ8LqfXev/AMZr5ozTkV5HCRozseiqCSfwFL6vTXT8WC4Zy/8A59v/AMCl/mfTB/aztj/zSHwzn/rr/wDaqQ/taQt974R+Gj/21/8AtVfN32K+xn7Fc/8Aflv8KPsV9/z53P8A36b/AAo9jS7fiP8A1Zy//n1+Mv8AM+kov2tLa3nSeD4Q+G4pUYOskc21lYHIIIiyCD3qW+/a6tdWuHuNb+Eui6jM4VXkubrzWYDoCXiJIHb0r5litrqYEw208gBwSkbNg/gKiOQxBBBHBz2o9hT7fixPhnLv+ff/AJNL/M+k2/aZ8DzptufgH4YcezQ//GKrP8evhBcgi6/Z30PnqY5IR/7SFfOuaKPq8P6bKXDmBXwxa/7fn/8AJH0E/wAV/wBnm6GLv4BeV7292q/yK1Wk8Z/svXf+t+FHiezJ/wCfbUCcfnNXg1FP2CWzf3s0WSUY/DOa/wC35/5nt73n7Kt10034jaeT2SWKQL+bNUEukfs33qqsPxD8cWQA2oLvTFmCD0+VenJ/OvFqbvT++v5ij2bW0mWspa+GvU/8CT/NM9ffwH8HpnDaX8dreI9QuoaHcRY/4Epr6s+Df7QFp8OvhTo/gSz1/wCG2vWelQtDFOfEEunzyguz5KywsoOWPevz08xf+ei/nS7weNwP45qJ0XNWlK/3f8A1hg8TT1hiJfNQf5RR7r8VfAPi/wAffGHxL430Gw0S5ttYvnvVtrHX7O6kTfjI4dSec9B3ry7VfAPjfRFZ9V8I63axr1kezcp/30oI/Wub2of4Ez/uirdpqepae26w1G8tD6287x/+gkVcYzirXRrGGKTvKcX/ANutfjzP8irnDlScMOoPUUtX7rXNXvk23+oTXg9bkiU/m2T+tUUjlnk2QwvI+CdsaljgewrVPudUea3vL+vuQlIaTOR1oouULRzSUvNMAxk4r9G/2QPgL4J8LfBKz+MvjHS7fU9Zv7d9Rt3uofOXTrVdxUxoQf3jKu8tjOCFGOc/nICQQR1r7u/Zk/bL8F+FvhhpPw5+J63WmnSo/stnrEELTwSQAnYsqrlkZQduQCCAM4Oa5cUpuHum1Jq+po6j/wAFHdHj19o9H+F99d6SHIS5uNUWGaRc8N5YjZVOO24/WtH4zftC/s2/Fb9li51vW9MGp6zJutbHRpQsOp2V1tyHEgzsjXIYyAlWHy4JO2vRH+GP7IPx6lln0O28JahqUwMjSeH7sWd2O5Zo4ypJ9SyH3r5D/ag/ZaHwKGneK/DGrT6r4Zvbr7Lsv1Uz2k2C6o5UASIwVsHAORgjkGuamqUpJapmsnJK+56X+yL+y3rEPjHU/E3xi+H1s+jyaXGNMttWSG4jnklYMZAgZtpVFx8wBHmfWuD/AGqPgH41sPir4n8YeE/hdbaH4A0u2iEdzYG2ghKJGPMl8sOGyXZh93JwK+yP2ffiL4t1j9kRPif8Tb+C4maO81BWhtktljtIdwUbUAHIiY5/2hXxl4b+NXxv/ad8daf8F9c8R2keheIrlRfJbafDE8VrG3nyYcDOQsfHqcA9TThOo5uT6CcYpJHiHgD4S/Ef4oXklv4D8I6hrIiYLNPEoSCE+jyuQin2zn2rvvEf7IH7QXhnQZNXu/AjXtvEpeVdMvIbuVAOp8tG3H/gINfoZ4+8O/EnwL8H9L8E/s0eE9CspIgYvtF5MkaWMYx8yo3+tlckks2ehJySMYHwEs/2q9L8X3tp8cJdJ1TQZbZngu454DcQThhhQIlXKMC2cjggYPXLeKk/eVrfiL2S2Pyy0HQNY8TeK7Dw1oVhJe6rfzrbW1qmFaSRjgLliAPxIx3r0S//AGavjnpninTfDl38OtT/ALT1JJJLa3hkim3IhUO7MjkRqC6jc5A54zX154f+G2kS/wDBXXXb/SrSGKy0jTF1y5hRcIl3PAsfTsWMpk+uTUf7Vv7XHiP4dfESX4dfDOOxtdSs4o21PV7iBZ3jd13rDErfLwrBizA8tgAYJrT6xKUlGCJ9nFK8j5h8Sfsh/tAeFvDU2u6j4Ee4tYFMkyadeQ3csagZJMaMWIHfaDXk3hrwzrvjHxbY+GPDWnyahq1/J5VtaxlVaRsFsZYgDgE5JHSv0g/Y0/aC8dfGO18S6H47+z3t5pCQXEWqwwLAZEkLqUkVcLuBTIIAyCc9M1x/wt+G+jL/AMFWfiBqGlW0ceneH4XvwsajZFc3cUYKgDgcyTnHaksRKPNGa1QOmnZo+Trn9mz442njKx8KzfDrUv7XvYWuIbeOSGTESsFMjsrlY1yQMuRk9M1q+Lf2TPj34L8MTeINX8DPNYwIZJ2067iu3hUDJZkRi2AOSQCBX0r+1L+2B4s8D/FK9+HnwwFhZXGnKkepaxPbrPI0pXf5Uat8oCBxliCdxIGMZPpf7HXx38YfGjwR4hg8bJbz6lok8KDUYIBCLhJVYgMi/KHUoeRgEEceqlXqqKm0rDVOF+U/LWvZPB37Kvx48c6PHq2jeArq3sZVDxz6pNHZCQHoVWQhiD67cV9XfA/9njwjf/tf/E3xveaba3Gi+HPEElpo1gyAwx3TBZnYr0PleYoUdAWz1UV2fxfi/bO13x5cwfCyDQvDvhq3fZbS/a7eS5vAP+WkhkVtoPZABgdSTTniru0PxCNHqz8+/iR8D/il8JvJk8d+ErvTrWZ/LivY3We3dv7vmxkqG9jgn0r3b/gn54S/tf8AaA1jxVPEGt9D0llRiM4muHCL/wCOJL+dfY76R4v8S/sd65ovx507S11ltKu01F7RleFwiM0dwNvCuNqvx0ZcjHSvLv2APC0egfs06n4xvAIX13UZJTNIdo8i3URgk+m7zjUTxDlTae41TSkmjS+Ln7anhT4UfF3VPAUvgrUdZn00RrNd211FGm941cqAwzkBgD7159qn/BRLw9caJeQab8NdXgvJIHSCaS9hKxyFSFYgLkgHB/Cuo8VfDz9iLxj411TxXr/xA0K41TU7lrq5lHivYGdjk4UPgDsAOgAr5n/aH8B/A6w8beDfCXwEvINTu9VkaO8urXVmv0DySJFDHySFbJdj3xiopwpysmncqUpLZn1t+zZbw/Cf/gnuPGupBUuJrK98S3DOOXLBjHnPXKJH+dfm54c8KeNPiP4tfT/DOgalr2r3DNPLHZwmRgWJLO56KuSfmYgV+kn7XEv/AAh37G+nfDbw6oe41m60/wAM2UAOGZFwSB7ERKp/3q7Lwx8LtX+Bf7NZ8N/Bzw7pmseLmjTz7jUJhBHdXTcPPM3VlXnbGD0AAI5NFOtyJy6sJQ5tD4GuP2Lv2i7fSDf/APCDQy7V3m3h1S2abHpt38n2BryTTvAPjHVviOvgCz0C7HiZpmtxpVwFt5hIqlihEhUBsAnBPPbNfor8NLH9t7T/AIu6de/ES50HU/C884j1G0Wa2XyIjwZIfLQMGXqBk5xg9cjyr/goHaQeGfit8PvHOgzDT/ETxTbrmAYkzbyRPBIfUqXYAntgdBW8MRNy5XZ+hnKnFK58pePvhD8SvhdDYy+PvCV5okd+XW2eZ43WQoAWGUZgCAQcHH6Grngj4F/Fv4keHJNe8FeB9R1bTUlMBuo2jjRnHVVMjLuxnnGQDx1r9ItNsvB37Yn7JWiXPiCKezFxNFNctajZLa3kD7ZljJHRhvUHn5ZPUV4H+1B+0jpPgnw8/wABPgiI9Kg06P8As/Ur+xGxbVF+VrWA9d/XfJ1ByASxYgjiJy91LUHTitXsfFsmnf8ACO+OBpfia2b/AEC9WK/t7eRJWARx5iKysUJwCODjPevtfwX+0p8PPG/j7S/CelfD7UY7vUJxBE8lva7Ixgks2CTgKCePSvhH8APpX0N+x5oH9o/Gu+16VcxaRpzlTjpLMRGv/jokp4unFwcp9D5jiPC4eeFniK1/cTtq1q9vxsfS/wAW/it4F+EP9lJrXhhtQm1LzDHFZW8GUVNuWbfjglgB9DXg3xw8Yav8WPg/p134P+FfiHT9DglbU7nVJrKIRPEiMoIeMn5QSxOfSuU/a48R/wBs/tBHSomHlaNYRWuAc/vHzK/4/Oo/CvdPg1Omu/sE3GmtiR4tO1SxKjrx5pA/JhXFGCo04VbXZ83Sw9PLcFhswceacmr3btaV2nb0sfDumabqGtavbaTpNlPe31y4jgtoELvIx6BQOprS8R+DfFnhCW3j8VeHdS0drkMYBewmPzAuN23PXG4fmK+jf2WvBOm+GfCupfG7xiVtLO1t5EsHnX7kajEs49Sf9Wvr83qK6H9sPSbvX7DwCul2rXN1cX81nBGg5dpUjKL+JWut4v8AfKmtu570+IUszjgYJcmqcvNJtpdNNLnyx4d8AeN/F1lNe+F/CuravbQyeVJLZ25kVHxnaSO+CDj3r3v9mLWNa8AweJbmX4VeJ9bkmuFtf7Q0e1SV4JIgd9u25hjlgTg9eo6V6H441iw/Zu/ZasvCXh+6T/hIb5GgimX7zTuM3F19Fzhffyx2q/4Rk/4VZ+wV/ajr9nvTo81/uJ+Yz3OfLz7/ALyMfhWFXEOrDbRuyPLx2dSxuFa9mnCpNQhq05a76PvY+TdS0XxZ8XfiT4m8S+DPA9/NFNfNPLaafD5gtd5O1WIwNx2knHU5qtoPwg+Jvia6u7fRPBWq3LWkzW9wxjEaRyKcMhdyF3AgggE4r6w/ZVsLTwj+zXeeKtS/dpe3E+oSzbeRBAuwH/yHIfxrzW0/a68ZXfxEsbXR/DWj2/h+W7SGLTPJYztG7gf6wMAHO7PC4yehrRV6jlKFKKtE7o5vi6lathsDSi40tLtvp083o/1Z8/eJ/CHijwXq40zxVoV7pN0y70S5jwHX1VhkMPcE1i5r7e/bMGnv8GNIkmRPtiayq2xI+YKYpPMA9iAufoK+H81vhazrU1No9bI8zeZYSOIlGzu15adj0b4HeHvh74o+OOi6P8T/ABD/AGL4dlkzLK3yJO4xsheT/lkrngv2HHGdw+3vjN+wt4W8eaz/AMJR8MdXsfCdzOi+bp5t99hNhQA8ew5iJAGcBlPXAJJP5ucV3XhX4z/FfwRp62HhT4heIdLsk+7aQ3bNCv8AuxtlR+AFVVpTk+aErHtwmkrNH2V8F/2FNe8DfFzR/G3jHx1p0qaNdJew22jRy7pnQ5UPK4XameoAORkZGa5P9u746+GvF1vpvws8H6nBqi6ddm+1O7t2DxLMqMkcCuOGI3uWxwDtGc5A+ZfE3xv+L3jLTn0/xL8R/EeoWb8PaveMkTj/AGkTaD+IrgegwOKiNCTlz1GN1Fa0T9dbXwHD48/YI034f+CNdttPh1Pwxa2ltqCqZY8GNC+4Kc/Nh1buNx9MV8eeCPDFj+yX+3R4SsfHHijTr+C5sHF7eW0TxRWIuRJFGWL8kAopJ4AVvavnjw18TviL4N059P8ACXjvxFolm5LNbWGoSQxknqdoOAT6gVh6vres+INWk1TXtWvtUvpMB7q+neeRsdMsxJpQw8o3TejG6qdnbU/UT9ov4HfE74o63pXir4VfFK58PuloLeewbUri2trhdxZZUaEkbsOQcqQQF54ryvWf2dfEXw7+B2q+K/ix+0/4t0jUYPnil0/UbiW1Xg4iCSOsk8jnGNpX6Hk18c+F/jN8WPBekrpfhb4ieItLsVGEtIL1jEn+6jZC/gBWJ4o8b+MPGt+t/wCMPFGr67cJnY+o3TzbB6KGOF/AClGhNaX09BupF6n6A/sDaJez/D3xh8Tdfvrq/vda1BbRb2/laWaSG2j5JZiSfmkI6n7ntWP8Y/2Obr40fFGf4q/Dnx9of9leIlivJBdLI652KpeF4wQ6sFBwcYORn039P8e+CPhB/wAE2l0bSPGfh2bxHF4dYCztNRhkn+23eS3yKxYlXmJPHGz2r4I8LfFT4leCNNbTfCHj3xDotmxybaxvpI4s9zszgH3ArOnCc5SnF2Kk4pJM/R3w/pHwv/Yj/Z+vZ9X1oalrN83nSlsR3GrXCrhIoYskrGucZOQu5mY5NZv7FX9o6v8ADrx18Y/FbRx3/izXJrqafGFEMKkceiqzygey1+a2t6/rviPV5NX8RaxqGr37j5rq/uHnkbHONzEnHtX6J6n498EfCn/gmwPDOh+NPD954gTw4lmLOy1CGWb7VdcSkIrFsq00hJ7baVWk4q17thCd9tkc38WP2Kb34r/Fe9+JfgH4gaKNF8SSLqT/AGuOSTaZFBLRNHkSI33hnbjOM969NSX4ZfsQ/s4S2B1Manrt0XuI4pMJc6xdldoIQE7IVwBnoqg8ljz+cXhr4r/E3wdo50jwp8QPEejafkkWtjfyRxAnuFBwD9MVzmraxq+vatLqmuape6nfS/6y6vZ2mlf6uxJNa/V5O0ZS0RHtEtUtT9Ef2E/i1YeJ/Dnivwlr+pRf8JXda1ca8yyEK16s4UyOg7lXU5A5AZe1Ymu/si/tCzfEC6XQvj9fx+HJbhpIZbrVr4XMMZYkKYlO1mAOMhwDjt0r4CtLu6sL6K9sbqa1uYWDxTwSGN42HQqwIIPuK9Ef9oX45vpX9nN8WfFv2crsx/aDhsem/wC9+tOWHkpOUHuCqJq0j2v9qbwhH8HrOw0LR/j/AON/EGs30IjvvDuoX8kwaIph5XKuAiueBEysTk84BNfTnjbHwM/4JqTaUmbe+tfDkWmKGGD9quQEcj3DzSH8K/LSe8u7q/e+urqee6kfzHnlkLyM3XcWJyT71s6x458beIdN/s7X/GPiDVbPeH+zX2ozTx7h0O12IyMnmiWHckk3sCqpX0MDoMDoOBXvP7HPhEeLf2vvDXmxGS20jzdYmwM48lf3ef8Ato8deDVpaL4h1/w3fPeeHdc1LSLl08t59Punt3ZMg7SyEEjIBx7CuicXKLSMouzuz7d/bh+JKaH+0X8M9NGZ4fDTx69cQL1dmuFwpHrsgbH+9X0J8XPCV/8AtCfA/R9Y+EfxKm0S48wX9jqFndyxQ3SMhVopjEQy4yOoJVlII61+TWrazrGvao2pa7q19qd66hWub24eeQgDABZyTgDpW14S+JHj7wFJK/gzxlrehCU5kSxu3jSQ+rJnaT7kVzPCvlXK9Uaqqru590eEP2U/idpuk6nrHxg/aK8RabaQ2zNGdH1y42QEf8tZZpyF2rj7oHOfvCvI/hL+zvrfx8+Ll5quteOPEPiL4b6JdvbQ+IdRMqTaqqtkxW6yMxRSfvODwMY+Y4X558W/FP4keO4Ft/GPjnX9bt1IZbe8vHeIEd/Lztz74qrZ/ELx9p2kRaVp/jjxJaWESGOO0t9TnjiRTnKhFYADk8AdzVKlOz11Fzxvsfo+P2pvhj4M/aF8NfAvwjp9jH4agb+ybnUrchLezuD8sMMQHDKH+V3Pdupwxrwn9vT4MNoPjW2+L2hWWzTdZcW2rKi8Q3gHySn0EijBP95PVq+M1JRgyEqRyCOMV0Oq+P8Ax5rmlSaZrXjbxHqVjJjfa3upzTRPg5GUZiDggEcdqI4fkkpRfqDqcyszneK+1/2QtCGlfB7VPEdwoT+1L9sORj91Cu0HPpuMlfFFbFt4r8U2Wlrptl4l1i2slUqttDeyJGAc5AUNjByc8d6eKoyrQ5E7Hz+f5ZVzPCPDUp8t2rvfRdPvsT+ONefxT8S9e8Ru5YX9/NcJn+4XOwf98ha+t/2RrqPUvgNrmhzglI9TmRsHBCSwp0/8er4p46YrT0vxH4g0SGSLRtd1PTo5WDSJZ3UkIcgYBIUjJoxGH9pT5IuxOc5O8dgfqlKXLa1n2t/wD6G/af8AHtjp2kaf8GPCb/Z9N0uGM30cR+UbFHkwe+0Ydvcr3Br6Z01NG1bwH4T8Wa0sRGm2MWpxXEhwkLNa7WkP0Vm57da/NK5ubm9vJbu8uJbi4lYvJLM5d3Y9SxPJPua028WeKX0c6S/iXWG08xeT9jN7KYfLxjZs3Y247YxXNUwHNCMIu1tzxsZwk6uEo4alV5ZQu5StrJy+J/P8tDuPiD4tv/jf+0Bbi1aRbO8u4tL0uBv+WcBcKGI9Wyzn647V9C/tZ6xFonwU0fwhp8ZU397HEkSd4oEyBjv8xir4wtbq6sb2K8srma2uIm3xzQuUdG9VYcg+4q3qGv69q08E2q63qV9JAcwvdXTymM5B+UsTjkDp6CtpYW84NPSJ6dfIefEYWVNpU6N7R7vpr6pP7z7V+Kz/APCt/wBiVfDcR8qdrC20YDpl5MeafyEpr5m/Z80D/hIf2i/DkLx74bKZtRl4yAIVLLn/AIHsFcNqnibxJrdutvrPiDVdRiV/MEd3dyTKGxjcAxIzyefeq+m6tqujXbXWj6neafOyFDLaTNE5U9RlSDjgce1KlhpQpyjfV9SMvyOthMDXw/tE6lRyfNbrJW/Dc+jP2x/En2zxx4f8Lxy7lsbR7yYDtJK20Z99sf8A49XzPirN9qOoapfNe6nfXN7csAGmuZWlcgcAFmJPFVq3w9L2VNQ7Hp5Pl6y/B08Le/KtX3bd3+IUUUVsemFFFFABR3oooYg7UUUUgEwoPCqPwpaKKaGFIFUchVB9QKKKBIUUUUUDCjvRRSAKKKKaAKKKKEIXvSUUUAFFFFA0FFFFMQUUUUkAUtFFDAQdaKKKACl7UUUAJRRRQMKKKKAP/9k="><p data-t="sub"></p></div>
+  <div class="lang"><button data-lang="ru">RU</button> <button data-lang="en">EN</button></div>
+</header>
+<main>
+  <section class="card" id="controls">
+    <h2 data-t="scenario"></h2>
+    <div class="presets" id="presets"></div>
+    <div id="sliders"></div>
+  </section>
+  <section>
+    <div class="verdict" id="verdict"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="card">
+      <h2><span data-t="flowTitle"></span> <small data-t="flowUnit"></small></h2>
+      <div id="chartFlow"></div>
+    </div>
+    <div class="card">
+      <div class="chart-head"><h2><span data-t="weekTitle"></span> <small id="weekLabel"></small></h2><div class="seg" id="segMode"></div></div>
+      <div class="pick"><div class="seg" id="segSeason"></div><div class="seg" id="segMonth"></div></div>
+      <div class="legend" id="legendWeek"></div>
+      <div class="plot"><div id="chartWeek"></div><div class="tip" id="tipWeek"></div></div>
+    </div>
+    <div class="two">
+      <div class="card">
+        <h2 data-t="monthTitle"></h2>
+        <div class="legend" id="legendMonth"></div>
+        <div id="chartMonth"></div>
+      </div>
+      <div class="card">
+        <h2 data-t="hostTitle"></h2>
+        <div class="legend" id="legendHost"></div>
+        <div id="chartHost"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 data-t="checkTitle"></h2>
+      <table id="checks"></table>
+    </div>
+    <div class="card">
+      <details><summary data-t="methodTitle"></summary><div id="method"></div></details>
+    </div>
+  </section>
+</main>
+<footer data-t="footer"></footer>
+
+<script>
+// SteppeFlex Twin — hourly energy model of Uralsk (electricity + district heat)
+// Pure functions, no dependencies. Runs in the browser and in Node.
+var SFT = (function () {
+  var ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  var HOURS = 8760;
+
+  // Decode embedded NASA POWER data (MERRA-2, year 2025, 51.23N 51.37E).
+  // Wind: 1 char per hour, step 0.28 m/s at 50 m. Temperature: 1 char per 3 hours, step 1.1 C from -30 C.
+  function decode(windEnc, tempEnc) {
+    var ws = new Float64Array(HOURS), tt = new Float64Array(HOURS), i;
+    for (i = 0; i < HOURS; i++) ws[i] = ALPHA.indexOf(windEnc[i]) * 0.28;
+    var t3 = [];
+    for (i = 0; i < tempEnc.length; i++) t3.push(ALPHA.indexOf(tempEnc[i]) * 1.1 - 30);
+    for (i = 0; i < HOURS; i++) {
+      var a = Math.floor(i / 3), b = Math.min(a + 1, t3.length - 1), f = (i % 3) / 3;
+      tt[i] = t3[a] * (1 - f) + t3[b] * f;
+    }
+    return { ws: ws, tt: tt };
+  }
+
+  // Normalised turbine power curve (0..1) for hub-height wind speed v, m/s.
+  function powerCurve(v) {
+    if (v < 3 || v > 25) return 0;
+    if (v >= 12) return 1;
+    return (v * v * v - 27) / (1728 - 27);
+  }
+
+  // Capacity factor for a given multiplier applied to the 50 m wind speed.
+  function capacityFactor(ws, k) {
+    var s = 0;
+    for (var i = 0; i < HOURS; i++) s += powerCurve(ws[i] * k);
+    return s / HOURS;
+  }
+
+  // Find the wind-speed multiplier that reproduces the target capacity factor.
+  function calibrate(ws, targetCF) {
+    var lo = 0.5, hi = 2.5;
+    for (var n = 0; n < 50; n++) {
+      var mid = (lo + hi) / 2;
+      if (capacityFactor(ws, mid) < targetCF) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
+
+  var DIURNAL = [0.80, 0.76, 0.74, 0.73, 0.74, 0.78, 0.86, 0.95, 1.03, 1.07, 1.08, 1.08,
+                 1.07, 1.06, 1.06, 1.07, 1.10, 1.15, 1.19, 1.20, 1.17, 1.10, 0.99, 0.88];
+  var MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+  var DEFAULTS = {
+    windMW: 50,          // installed wind capacity, MW
+    windCF: 0.342,       // declared: 150 GWh/yr from 50 MW
+    loadGWh: 500,        // annual city consumption, GWh
+    chpMW: 48,           // CHP electric output at full heat load, MW (available capacity, published)
+    chpSummerMW: 0,      // must-run CHP output outside the heating season, MW
+    chpMinFrac: 0.5,     // CHP minimum stable load, share of chpMW
+    exportMW: 0,         // surplus that the outer grid can take, MW
+    heatPeakMW: 400,     // design district-heat load, MW thermal
+    dhwFrac: 0.08,       // year-round hot-water load, share of heat peak
+    boilerMW: 20,        // electric boiler, MW
+    storageMWh: 100,     // thermal storage, MWh
+    efGasHeat: 0.202,    // t CO2 per MWh of gas burned (IPCC 2006: 56.1 t/TJ)
+    gasBoilerEff: 0.9,   // efficiency of the displaced gas boilers
+    boilerEff: 0.99,     // electric (electrode) boiler efficiency
+    storageLoss: 0.0005, // storage standing loss per hour (about 1.2 % per day)
+    efPower: 0.5,        // t CO2 per MWh of gas-fired electricity
+    tIndoor: 18, tDesign: -30, tHeatOn: 8,
+    lossNow: 13.43, lossTarget: 10
+  };
+
+  function run(data, pIn) {
+    var p = {}, k;
+    for (k in DEFAULTS) p[k] = (pIn && pIn[k] !== undefined) ? pIn[k] : DEFAULTS[k];
+    var ws = data.ws, tt = data.tt, i, d, h;
+
+    // --- wind ---
+    var kCal = data._kCal || (data._kCal = calibrate(ws, p.windCF));
+    var rawCF = data._rawCF || (data._rawCF = capacityFactor(ws, Math.pow(2, 0.14)));
+    var wind = new Float64Array(HOURS);
+    for (i = 0; i < HOURS; i++) wind[i] = p.windMW * powerCurve(ws[i] * kCal);
+
+    // --- daily mean temperature ---
+    var tDay = new Float64Array(365);
+    for (d = 0; d < 365; d++) { var s = 0; for (h = 0; h < 24; h++) s += tt[d * 24 + h]; tDay[d] = s / 24; }
+
+    // --- electricity load: season x hour-of-day x weekday, scaled to the annual total ---
+    var load = new Float64Array(HOURS), sumL = 0;
+    for (i = 0; i < HOURS; i++) {
+      d = Math.floor(i / 24); h = i % 24;
+      var season = 1 + 0.008 * Math.max(0, 8 - tDay[d]) + 0.010 * Math.max(0, tDay[d] - 24);
+      var dow = (d + 2) % 7;                      // 1 Jan 2025 is a Wednesday
+      var wk = (dow >= 5) ? 0.94 : 1.0;
+      load[i] = season * DIURNAL[h] * wk; sumL += load[i];
+    }
+    var scale = p.loadGWh * 1000 / sumL;
+    for (i = 0; i < HOURS; i++) load[i] *= scale;
+
+    // --- heat demand and CHP must-run ---
+    var heat = new Float64Array(HOURS), chp = new Float64Array(HOURS), hdd = 0, heatingHours = 0;
+    for (i = 0; i < HOURS; i++) {
+      d = Math.floor(i / 24);
+      var heating = tDay[d] < p.tHeatOn;
+      var frac = heating ? Math.min(1, Math.max(0, (p.tIndoor - tt[i]) / (p.tIndoor - p.tDesign))) : 0;
+      heat[i] = p.heatPeakMW * (frac + p.dhwFrac);
+      if (heating) { heatingHours++; chp[i] = p.chpMW * Math.max(p.chpMinFrac, frac); } else chp[i] = p.chpSummerMW;
+      hdd += Math.max(0, p.tIndoor - tt[i]) / 24;
+    }
+
+    // --- hourly balance ---
+    var surplus = new Float64Array(HOURS), absorbed = new Float64Array(HOURS), residual = new Float64Array(HOURS);
+    var soc = 0, tot = { wind: 0, load: 0, chp: 0, surplus: 0, absorbed: 0, displaced: 0, exported: 0, grid: 0, surplusHours: 0, heat: 0 };
+    var mon = [], m, idx = 0;
+    for (m = 0; m < 12; m++) mon.push({ wind: 0, surplus: 0, absorbed: 0, load: 0 });
+    var mOf = new Uint8Array(HOURS);
+    for (m = 0; m < 12; m++) for (h = 0; h < MONTH_DAYS[m] * 24; h++) mOf[idx++] = m;
+
+    for (i = 0; i < HOURS; i++) {
+      var net = wind[i] + chp[i] - load[i];
+      var ex = Math.max(0, Math.min(net, p.exportMW));
+      var S = Math.max(0, net - p.exportMW);
+      var D = heat[i], toDemand = 0, x = 0;
+      if (S > 0) {
+        x = Math.min(S, p.boilerMW, (D + (p.storageMWh - soc)) / p.boilerEff);
+        var hx = x * p.boilerEff;
+        toDemand = Math.min(hx, D);
+        soc += hx - toDemand;
+        tot.surplusHours++;
+      }
+      var dis = Math.min(soc, D - toDemand, p.boilerMW);
+      if (S === 0 && dis > 0) { soc -= dis; } else dis = 0;
+      soc *= 1 - p.storageLoss;                    // storage standing loss
+      surplus[i] = S; absorbed[i] = x; residual[i] = Math.max(0, -net);
+      tot.wind += wind[i]; tot.load += load[i]; tot.chp += chp[i]; tot.heat += D;
+      tot.surplus += S; tot.absorbed += x; tot.displaced += toDemand + dis; tot.exported += ex; tot.grid += residual[i];
+      m = mOf[i]; mon[m].wind += wind[i]; mon[m].surplus += S; mon[m].absorbed += x; mon[m].load += load[i];
+    }
+
+    // --- results (GWh, kt CO2) ---
+    var gasSavedMWh = tot.displaced / p.gasBoilerEff;
+    var lossSavedGWh = p.loadGWh * Math.max(0, p.lossNow - p.lossTarget) / 100;
+    var windUseful = tot.wind - tot.surplus;       // wind that directly replaces gas-fired power
+    var res = {
+      p: p, kCal: kCal, rawCF: rawCF, hdd: hdd, heatingHours: heatingHours,
+      windGWh: tot.wind / 1000, loadGWh: tot.load / 1000, chpGWh: tot.chp / 1000, heatGWh: tot.heat / 1000,
+      surplusGWh: tot.surplus / 1000, surplusHours: tot.surplusHours,
+      surplusShare: tot.wind > 0 ? tot.surplus / tot.wind : 0,
+      absorbedGWh: tot.absorbed / 1000, displacedHeatGWh: tot.displaced / 1000,
+      curtailedGWh: (tot.surplus - tot.absorbed) / 1000,
+      exportedGWh: tot.exported / 1000, gridGWh: tot.grid / 1000,
+      gasSavedMcm: gasSavedMWh / 9.4 / 1000,       // million m3, at 9.4 kWh per m3
+      co2HeatKt: gasSavedMWh * p.efGasHeat / 1000,
+      co2LossKt: lossSavedGWh * p.efPower,
+      lossSavedGWh: lossSavedGWh,
+      co2WindKt: windUseful * p.efPower / 1000,
+      balanceErr: Math.abs(tot.wind + tot.chp + tot.grid - tot.load - tot.surplus - tot.exported) / tot.load,
+      loadMin: Math.min.apply(null, load), loadMax: Math.max.apply(null, load),
+      monthly: mon.map(function (q) { return { wind: q.wind / 1000, surplus: q.surplus / 1000, absorbed: q.absorbed / 1000, load: q.load / 1000 }; }),
+      series: { wind: wind, load: load, chp: chp, surplus: surplus, absorbed: absorbed, heat: heat }
+    };
+    res.co2TotalKt = res.co2HeatKt + res.co2LossKt;
+    return res;
+  }
+
+  // Largest wind capacity (MW) at which unused surplus stays within `share` of wind output.
+  function hosting(data, pIn, share) {
+    var lo = 0, hi = 2000, q = {}, k;
+    for (k in pIn) q[k] = pIn[k];
+    for (var n = 0; n < 22; n++) {
+      var mid = (lo + hi) / 2; q.windMW = mid;
+      var r = run(data, q);
+      if (r.curtailedGWh / r.windGWh <= share) lo = mid; else hi = mid;
+    }
+    return lo;
+  }
+  return { decode: decode, run: run, hosting: hosting, DEFAULTS: DEFAULTS, powerCurve: powerCurve, HOURS: HOURS };
+})();
+if (typeof module !== 'undefined') module.exports = SFT;
+
+var WIND_ENC = "npokjljjgffbaZbedbZWVVXZbcglnoonmmlllmnprrrqptqpnlkjjiiiihilkiihhgfffffdbbbaaaceeijkllnoqrsttwvvvurojdcddaadeedfilmlkhgdaYXWVTTUUTSQOPPSVXZYXWTQNJFEGILOQRRTVVWbhmmllnopqrqqqqqponnnmmooooooooonmnnnoopqrrrqqrwxxutrolhcZWVTRQPOPQQQQQRSUVWWVVWVVVVWXYaccZXWWXaehjkkjjiihhiiijjjieaYXXZcegggfecZWUTUVWWVUSPNMNPRSTUVVUTRRQPRUWYYWVTSSTUXbdccdeedbZYZacddegghihijkkihfeedddefedegigdggeefffecZVQLHGJMQTWZaYWVXZbeffebaZZZZYXXXXXXXURPONNPRRRPNLJHGGHHIIIIJIGEDDCCBBCEIMQUYcdegggfcbbbddegghhijlmorrrttuwvvwusrqpoopponnoprsttrqomkfZZYVTUWVVVWXYacdefffdbYVVWXcfddfhhijkllllkjjihfefjhgdccdcbaYXWVVVVTQPONMKHGEEEGIIHFEDEFGIJKLNNLJJKLLLJJLNOPRSUWYZacddcbZYYZZZcegghfffeefeefghihffedcdfffhghfeedddcbbaZXWWWWUTUVXYYYXWVVUUUUUVWXVWXXVTUWXYYYZZYYYYYZaaZZYYXWWXYZaaaaaYWUSQONOPRSQNMMMMMMNPSVXZZZabcegiihfeegecdfhhgedcbbbbbaZYXWXXWXXXYbdeecaYXXXYYZabcbYYZaaaadeedeefffffgffeecZYZcddefffeddcdefgghjiifcbehgffjmkknmkhhhhhiijjfaZbZXXZejkkigebZXWXYYXXVVUUTTVYfkljjihffeeeddccbZZabcbcglnmkiebYXXYabccZYVVVUTTVXYYXVRNIGJOSUUTSSSTVWXZejlkhebaYXYZZZYWSPOLLLLLLMNOPQSTTTTSSSRRQPOPPOONNNNPRTUXYYXVUUTSRRVZaZYWVWVVWWVVUTVWXXYYZbgjlkihlpssstuvwxxxwtplggfeedbabbaYYZbeghhhgebYVVXYYXWVWXYYYXXWVUTROMJIHHIMMLKIGEEFGGHHIIJKLLMMLIHGEDFIMPSTTUUUUUVXYZZYWVWWWXYZcgjkjhfecbdeeefggijlnpqqrssssrrrsttuuuuuttrsrrstuvvtsqmkihggfedbYYWUTSSRRTVWWWXXYZbccbbaYYZaaaZXXYYXWWVVWWVUSPOMKJJMOQTUUYcddcccdeeffecZUSQOOOOONOQSUXYYXWWVWWWUSQSVWYZYWXWURQPOOOOOOOOPOORUWYZYYceeddccbbaaaZYVTRSSRSTUVYaccbaYXWVVUUVUTTUVUTQONNNMLKHFDFILMNPPPRTVXZaYYabcccdddddeeeeeefghijjlolmonmmmkiiiiijhfdbYTPMKMQVaddddefecbZVTSTWXYWSQNMPUaeffebYXXYZZabdhoqnmjijiihgijmnnnnnkhkmmoppnlljfffedcaYUQLGGMPUbbcfiknrttstrrpomlkjfbZZZccbZVRNKJIKLMNPQRQQSTUWYabceikkkjjiihhhgggfdeecdeefiloqqomllkjlmsrssqpstsojdYROLJFBFIKLPTVVTTVXXYbeiloqrvwtrqpmjiheYVUUUUTTTTQMLMPSVYbegfedbaYYfpttrnnmnmkljeaXWUROJEEHKMNLGFCJKRURSUWWWVUSONNMKLMPRRUYZZVVVVVXYVWWWXWUSSUXZZcdcaZYYYYYXWWTPVZbcbbbbZYXWVUTTTTUVWXTNOOMKJIIJKNPRSTUVVVVUUTQMKIHFDDFIKMNOONOTXZbbcbbcbaZZYXXYafkkjhfdcbbaZYUSTSRRSSSSSUYacbaYWVTSRROMMPRSTTUVWaefffffedddeeZWbgiihgfeddedcbbcddbaYXTQRVWVTRQQQQRSSSRQPPPPOONKLOONLJIHGIKOPPPNLKKLLLLJIJHFDEGGIMPRTUVXYaZZZYVPMNRUUUSRRUVWYYZZZbdefeaYYZYYXXYadjmlkjihhhhgfebXZjoqqppnijnponlkjjigeebdddddbYTOMPTWYYYYYXWVTSOKKLOSUVWWWZfigdbZZacdcYQNQPPPRTVWXadfghhhhhhhgfZVWimnnmljhlqmgefedcaYWVRNRVUTSROLJHIMRWZaZYYZaaXZdddccbbaYXYZYWVUTTTVYaXWbhjkmmlkhjnpidkojcVRTVVVUUUSSSSTUWUSSQPQQPTTXXVbdghecaYWSQNKKICDHKJKLMLLLKIJKLMMNOQSUVUTRPOONNLOTVXXXVSQOMMPRSUWXYYXWVRMPOPQRRTUWZefedcbaaaYXVPOUXZabbaZYWWXZZXWUTRRRQMKLLLKHFEFFEGJLMMMNOPQRTRPSTUWXXYXWVWXZbbZXWWWVTNIKMMNNPRSTUVTRQRTWXYXWVTQRXaaaaZYXXXXWVSOJFCCGKLLMRSTTTUUVXbefffdbaZZZYVSWabaaZYWVVXZbcccbZWVTROMQTTSSRRQPNMLMPTWYabbbaVTWbffaUQNKHGJOSSQQRTVSPOQVZabbccdeinonjhfdbaZZWSRVaffdaWSQONMNOOQTPNPSRNLKJLOSVXZZXWWVUTSQOKHFFEEDCBBBDFIKOSVXYYYVSQPOLLNPPQTYcfgffghigecddeffjmnoqrsssrrqoifccdddeeeebbfebZYXYYXXWXacfghghhhgdbnqqpoonmlkgfeedeefedddbYdgggfedbaXUUXacdffeddcaYdijjkmjgeZUUUUTTSPOMJLRWbdfghgfffebYYYWUTSSUWXVQUZZZabcccbadghiifdbcedYTRZXaccbYWYZZbbbaYTNHFIMMPQQQPOMMLLKNSWZdedcbaZVWUQNOPRTVYZXXZZYWUROMKHEDDFJMOQSWZbaYWWVTQONMNONNOQSUVVUUVXXZbaXTPMKIGGIJLORVZbbaYWVafgecYWUVUUWSPNMMLJIIJJLNONNNMMLKJMLLQTUUSSTUWXYbefdaYYYYYXRNMNMKIGFEEDEFHKOQSWYZYVOKNPQNGOfoomkjhgeaZXVTSSOLPQRSSSSSRQOLJHHILNPQSTRKLIHJMPRTUWXadedcbZYYZYTPUUUTSSSSSSRRSSRQPONNNONKKOOOOOPPQRRRVaddddbZZaYUUWZbdaVRPTYehfjmljighkjlsxywuutsqolihgfedcbaYWTTacdglpqmjhfdcaYXWWVVUTPOTVXZbccbaYUSRSTUWXYZZXSVYYYXWWVWWXXYaaZYYXWVUSMLOPOONOPPQSUWZZYWVUVWXVPRUVWXZaaZXWWWZbbaYWVUTSNJLNPPPPPPONMNOPPPRSUVVUPKPSSSSTUVVWVVWYZZZYXWVVQLMOOOPQRSSSRRTWadeeeecZSNORSUWXXXXWVWYacdddccbaWTSXXXXYYYZZYacdcbaaaaaYVTTZccaYXWVUTVZcghghiikmniinoljjjjijjhecZWVXZaaYXceffffggghhhffgecbZYXYXUfjlnpqrqoljgdbZXTPMIEBFHIJLMNNPRTVXYbgklkihgdZVQQSTUVXXWTQMKLQWbefgmnmkinoonnmlkjihikkihgdccccbZZZYWVUSRPOOPRVXXWVTSSRPKIIJIIIIIIJKMQVabbZYXXXUPNPQTUUUUSRRRTVXZZYWVTTSOLMPPPQPPPOOOQSUVWWWWVUSNJJKKKIHFEEEGJMNPQSTUUVUQNPQPOPQSVXXWWXabZWTgfXPKIMOPRVXXWUSQNLKKJIILOSUTSbghjjhgfecaXVUSQORYbaXUQPMIHLNLMPSTSWXXUQMLNQTTUWWXXVSQPMKIGCACDCCDEFHIJNQSSTSSSQOMLLLLKJIHIKMPSUWXXXXXWUTRPNMKIFDDFHJJMPRTUVWWWVVUVYZZZZXXYYYaehjjkmnnmmkhedeeeeedccbbhmnnnnmmllkkhgfcbbbbaaXXaaabcccbbbaaYZbccbaYXVSOPONMMLKJIHGECGLPSUVVVUSNKLKLMMLKJHHILOQRRRQPOMLIFHHHJKMNOPQQRUWYYXWUTUUUTXaZYXWWWURPNRYegdehkjffnrrrqrrroopppomhZYcehkmpstttrqpnmkieaXWVUTTRQQQOQRRRSSTUUUSPMLLLOSVXZaZYbgjklnoqqolhgeaVSRRQPNMMORTVWXZbdecZYbeggfbXWXWUdhjkkkkkkjheaXWVTSRQQRROUXZaaabaaZaZXXWVVWWWXYWTadeffeeeedbZXVTRONMMMMMJIOQRSTTUUUUTTVVUTTWaccccdddcbbaZZYYXXabbZXVTQOKGIMNNNMMMNOOOLJHFFGHIJJJHHHGFEFGHIJKKKLNPRRQOMKJGEACCDCCBCDGIMRTUTSRQOLIECBDFGGHHHHIJLNPQRSSSSSRNKKHGFFGHIKOTZefdbZXVUTQMMKJKMNOOPQRTWcedbZYWVTQNMNOQRSTUUUUUVXZYWURPNMKGEJMOOOOPQSUVRMIECBDGILMKLNNMLKIGGGHILPTXZZZYWVSMJKJIJJKLMMMMQVZZYWUSRQOMLIHGFEEFGHILQTVVUSQNMLLJMPONNPRUXZZXVUVWYZZYZZXYYWVUTSRRQQPQTZdfedbaZXVQNQONNNMLLLMNRVYceffedffcclmkloonljhfbZYXWUSSSRQNLNPPQSTSSQNMNPQTVWXWVSPKHLORUXZbehhcXWVTRQQRRRQNMPRSTUVWWVUSQRUVWVUUUUTPRSSUWYacddcZYbddcbaaabbbdggfeefghhgfdaZYWVVWXYXUbdcbbaabbcddaZWTRQRTVXXVbeffffgghhgfccbaZYYYZZZUZcddccbbbcccbbbZYXYXXWVUXaccbZYYYYZZZaaZYWUSRRRORTUUUUTTSSSRRTVXYXXWVTRMHFHIJIGDCDEHMRUVUSRPPPPNLLKIIIJLMMKKJIIKORTUUTRNJJIJJJIGGILNRVYabcbbbaZUQRSSRQPNMKIHJIGMVaYSNHCJQWemqruvvx10urqlmkhdaZXUYbcddeedddcbaaYWUTTTUUTSTUWWXYYZZZZYXWWWWWWWWWVUXabbabccdddcaaZZZZZYWUTSSTSQMKKLLMNPTXYXWVVUUUUQMMPRSTTSSRRSWZZXVTRRSSSQSVWWXXYZabaYWUSQNJGGJNRSQTWZbaYVUUUVWXXWUUUUUUTSTUWXYYXXXWVTTUVWWVVUUVVSTVXXYYYZZaaZYaccaYYYXXWVVVVVUTTTUVWWYbcdcbbaZZZWVYZYXWWWXZZZZaaZYXWWWWVRLQQOOOOPQQQPNKKNRVYaabbZTSbbbccdeeecehijjjhfeedaagdbdfghijkidbbaabcccccZdghhhhhgfebYVTQNLIGEDEGHGJMORTTSSROKFCGMSWYZYXWSNPSUUVVWWWVTSQONNNOOPRRROMNOPQRTUVVXcgiihhfbbcddZgpuy0110xurqqqnjfgibYUTSTWZXXacaXWSRRTUTRPRUWXUNJHIMNMKIFHJHCFGHHDCDEECEINQSVZcefebbbcdcaXUQNKJGLTWWVUTTSRQQQQPNKIGFGHJJKORTVWXXYXVUSRPNKJHECCEFHKLLMMMNOOMLLNQSTUVXXYXTOTRRQQOMKHECEILNOQSTVVUSONPSUTSRPORXelokjihiiiidahmnooonmkknhaXXXVSPNKLMMNOVZaXTRRQPONLJIGEEGJLLMNMMNOPQSUWXYYXWUUUVVXXVYYYYZZabdeegihhhfdddddcZaaYWUTUWZabdddeecaaZZaaZbbbbccccccbcddcbaZXWUROKINONNNNPQRSTTTTTTTUVWWWTUXZceedeghgedddddcccccbadfgfdcbabcbcbaZZaZYXVUTOMOPPOORUYaaXUTUVWWXXXXXWXWVVWWWXYYXYZabcddehifddfeddcaZYXWWXXWUROOQSUVWSQWVTQPNNOOQSTTTSRQPPRSTRMPRQONNNPQTVVUTSRQQQSTUSOSTSQPPQRSUWXYYYXWVUUUUQMOPNLIHFGHKNPQRRQQQQRRSQMNOOOOPPQRUYacdddcbZYXWUQRUUTTSRQRVZbcdccaYWVUTROMMPPMKJJKMOPQQPONNMLJLNKLKHEBDGIJJLPTXZaZXWWXYVQUUUUUVVUSQQRTWYZaaZYXWTNMSTTTTSSSUWYacdccbaZZZVQRWbdfgghhkookiihgebYUROPRTUWYcghgggfedcbYXWXXZZdgecbbbbbaaccbaZYXWVUUURNSSSRRRSSRQPQRSTTSRQNLJIIIIKMNOPPQSVXYYXWXYYYYYWYbaZXXXXZabeedccbaYXXXWUUZaaZYYXYXYabbZXVTQONNOQMNPNMMNOPRTWYZYXWUSSTUVUSSSRPNNMNOQSUVXYYXWUTTTTPMRSTTTSSSTWYaccccaaaaaYTQSSQONMMOSXadfggecaYYabWTdlnnmkgdehiihgfffggggfbdedefecYZbbaZYWWVWWVVVVTQRUXYXVUXaddcbZXVTSRRRSQLLNNNMNORWadefedbaZZaabWRUZaZZYXZceghhhggghhhgfbZepuvurmihiijhfdcdfghikilooolhdZXZYXXXWWVUTSSSSRRSVZdeecZabbccaabddffdbYcfgfdcddegebXURNLLOSUUUTRSUWXWUROMJIHHIKLMMNOOPOLMNNNNMKIFEEGGGGHHIIHFDBBDDDFILNQSUUUUXYXWWWVUTTWaaZZYXVSQQRUWXYXXXWWWWTRTYZZYWSRSVXZZZYWVUUUUUSNOQOMKJJNRUWXXWYabbabcecZgopqrqonnnmlgeddefhjkjhekkieaabcbZWVVVUUUTSSSRPMMNPPPQQRTVWXXXXXXYZaaYXXYbccbYVSOMKJIJJKKLMNOPPMKIGGHIKOTWXYYYYXWWWWVTQOQRQPNLKLNQUXabbaZYWVUSRQPPRUXYZceaXVTSSUWWVVVUUTSSSSTTUVVVUSRTXZadeghgedefeddeedefedbaYXXXXXXXVTTVYZZYVVVVURNKHKQVXYaaabdcddedbaaaZXWUSRQPPNMMLKKLLLMMLKLORTUVVWXZabbccdedbYUPJDDIMPRUWXZZZYYYWTRUXYZaZbdeedbZXXXXXYXVTSVWWWVUSRRQQPPOMLKJJJKMMKMOPQRSTVYabbbaZYXWVVVVVVUXWTTTUXYZZYXXYYYYZZZYXTTTWYZYYbddddeeedcaZZYXXYZbcedcdggedcaZYXXWVVWXWTSSUWYbdjorsnmlgffecdecZZYVSQONMLJHFFIMRUXZbbaaZZXbbbbcdghfbZYXXWWWVWWVVWWVVVVVUVVVVURPNMLJHGEEEEDCCDEGKQUXYYWUTSTTTTTTTTSRSSRQSVZbaYWUSRPNMLKJHECDCCDEGKOQSSSTSRRSRQOOPPPQSTUWXZaZZaZXWVVWWXVUROORTVWXXaaaaaZZYWVUTSRRRNKLKKJJKORVZbbaZZZabbbccdeegihhijkkkjjkkllmpooooolhebXTTTWaehlpnjcZUNKLOQSTVWWVVYabaYXWWWWWXXXXWTPOPNNOQUYabbbaZWTSSTTVWWYaZZYXYbddcbZWSQQQRTUWXYZaaaZYYZZYVSPMJGFGJLOQSSTVVUUTTWZbbbaYWVUTRNKHGFFGGHHHIJKMOQSTWXYZZXVUTQMMNNNOPPOONNNNMNNMKIGEDCBDFFFFGHHIIHHGEEFGHIIJKKJKMOOPQSTUVWWWVUSSTTUWWWUSSQPPSTUUTTSSSSSTUUUUTROOPSSSTUUUTSSQOMLKKKJJIHHHHGEEFGIKLLMNOOOOOPQQQPPOMLLMPRSSRQONMLLLMNNNMMLJIIIJLMMMLLKJHHHHHHIJKJKKKLMNOPQQQPPONMMMMLKKKJIHHHHHHIKMNPPPONLJIIIJLNMMMNNMNOQRRQQPOOPQSTTSRPMMOONMKJIKLMMNOOOPQQRRRQPPPPOOQSVaddbZYYYXXYYXXVWWWWXXWZabccdeeeefffgkjlnpqqpmkihhhfffedbZXYXWWTTTRPMJHIKMNOPRSTTUVWWWWXYbcddbbdehiihhfeffecccdccdeegiigebaZXUPKFNYnz799--_-97420yxvutuutsrrrrqppstsrpnlkiigggfeeddcaZYXVSQQQRSTTSQPPPQRSUWXZabccdeddddcbaYXWVTRPMKIIHHJMMNOQTXabcccccccdddddcaZXWWWWXacdcddcdcceghhihfdZUSRRSTUTROMKIJKMPQSUVWWWWZZaadeeeeegiihfddddefgghijkllmmmlifeddcbbbbcccbaZYZcgijiiiiihgffeedbZXVUTTTVWYZZaZYXWVUTTTTUVVVTTVUUUVUUUUWYZabcdfffeeehjkjklmpoqqolkjiijjkloppomkihhhiiiihgedddcbbaYVRNLJHFDDCDEFFFEDCBCDEGHIIJJJKMOQRSTUVVVWXZaceghgghjjihjkijijjjmomjihhijkkhfcYWWVUTSRPNM";
+var TEMP_ENC = "XZXWXSOOSWZbbbbaaaZabbbbbbZZbbccccbWXUTTQQPRVTPNOPORUUUVWWWWYYXXWXXWYZaabbbbbcbbZZXUVTSRRQQSVUSQRQQSVVUXYXWVWTPOQRTVYYYXXWWXXUOMPOOSVXYXWVUVXXVUVUTVYYXVVXXYZYWWXWWTTSOMKNMMOLGDCCDFKMLLKLKLOPQPPOOPRSQQQPOQTSOPRTVXabaaaaZabbaaZZZabbbYXXXZaaYXXXYaccbZYYXabcbaYXWXZaZXXXWWYZZYWVUWZZWUUTRPTUTSRPNQVVUUTSQQUUQONMKNTTQOMKILSTRQPOPSVWRPQPPRWWTRONMPSUQOPPPSUVSPNPORWXSPOPPSYYVUUVWXWVSRSPLOTTOMKLMPUTQOMKIKQSLHHGGKPQLJIHHNSTSSRRRSUWVVUUUUUUSRQQPSVUPONLJNSTRQQQRTUUQPPNMPSTQPONNSWXUTPONPUVQPPNMQWXSRRQQSVWWVVVVXZbaZZZabbbbZZXWbbbZXXXYbcccbbaZbcccYTRTXbcbaZXXbcdcaYXXcddcbaaZceeedddehnlfgeddglljkigflqpkhfggjssnkigfhmlihfcdhihfdccchjiecZZagiiecZYahjjdaZZbiklgebZZgjicZXWYfjkdaZYbjmmgdbZajllecaZailmfdbadlnmhedbdjmnheddejmmjihhiottoljhisvvnlkkklmnljihjpqrkhecelopjhfegqsuplihjrssplkjkprrmkihkrtuqmeefjlkgedccdhiedcbdgiiedbbdjlmhecbfnpojgeegnnnhecbflnokhfdhptuokhfiruvolkjmvxwqnmnouwxromkowyyrpmlowyytpmlovutqonnosvwspmlnuywsqpooqrspmkkouxwspomossmjgfdegghfcbadjmnifddgnppmjjikqrsoljikoqsonnmmqrrmigfkruvpmjimvxuqnlkntxyvpnlouwwrnlkouyytpmmoopspkiimrqtspmmmmoqnlkjlsttqmkjnvxyvqoopstsqmjhnsuvrpljnuwwsnkjovxxtponpuxzuqnnruutromlottusomlpuwvrnljntvxtqnmquvwsnljouwwsomkpuvurmjiouwxtolkqwyzvqnms022xsqpu133ytsrv4540xwuw4651xvtx153ztsrvy0zwqnlrvyzwpnoty23zwtsvy11xsqquy00xtqosz22zusrw2440wtrv244zusrv2450wusx4662yvty5773yvtx3431ywvy2240vuttuvvtrposx01ywvtw00xvsrqrtvwuqqotwwwurpoqtuwuqportuvuqonrtttsqpnsvwxvqppswxxvrontz11xusqrvxywtrrsustroooptvwtpnmrvxwuqppty00xtrqswzxvrpotwyyvrpoux00xsqpuy12ztsrw2551xvssxzzwrpntx0zxusrw1330vtsw3562wuty5784zxv079951yx169850xvy3652xvtx141wtsrw1451wutx4762xvux3641ywuz3530wusw022ytrpu3661xwvy5673yyw06640xvty4651wvux000yvtsxzz0yutsuxzyvronsvyzvrpotx00yusrw022zvutw1430wusw133zusqv1451xwux3530xvuy5773zxwz7-942zyz59730ywz3552ywvy2552ywvy3551xutv022zwusv122yvsquy00xttruyxxusporuwwtrporwwwusqpruuvtrrprxyyurpnqwz0vtrqt144yvtrtxzytqporwyytrqqsy0zwtrrt033ywutv234zxvtw3662zxtuxyvtrpnpxzzvtrpqw00tqompwyysponpvxysqpqry01wtrpt1440wtruz67zxusu2771yvtvyxwutrqrwxwsqpoquvvtrpoqxzzvsqpqx00usqpqxzztrqoqvvuqnlklruuomkjlsvtomlklqsrpnllmsvuqnlkkrtunlkjltuupnlklsuupnlkktwwromlnvwwromlnvwvrommoswvrponovxxtpnnovyytrqopy23vtrpqx32xtroossolkjihmookigfgmookkjiimnnkigeejmlhfdbbilmgdbbckopjhfdejopjgedemppihfeelssmkjggorqljihhmrsnkjjiousokiggnutmkiggnrsmkihhotrnljjjnnnmmlkkmnmlkkkimqromlllnomkjhgfllkigfffhkjgfedchiieedeeimlgfeddjnmhggggkljihhhhjhihhggfilkhhggghkkggedbiljecbaagjiedcdehkljiiiiiihhhghhjkkkjjjjmnmkkjihjkkigeeeehieefffgggffffegihecZZZdeebZYYYcedbbaaabddcabaaeihfedccehhggfgfhiijiiifgigecaZaehiihggffggeedddfiheeeedeihfdcccejifeeeefggedeeeefeaXWWXafcccddefhhfffffghhiijigggfccbaZbgeddeeefihfffefgiiihhhhiihffdcccfffgfbYbebZYYYZbfcaZZZZbebaabbbccbbbaaabdaZZaaZbcbaaaaZbcZYYYYZaaaZZZZZbcaZZZZZbcaaZZZZacaaZZYXZcaZYYYYZbaZVSQQSXVTTTTTUWVTSTSRUYWVUTTUVYYZZaaaacbbWVVTSTTTSSSSTUTSQNLKNRPMNOQSTWXXWWWWXZYYYZZZZaZZZZXVTWSQQPOPSVWWWWWWXYZYYYXXYaaXSRSPNONKDABBELMMMOPPQSSRRSUUVXXWUTTSTUUTSRRRSVVUUTSSTUVWXXWWWWVSQ";
+</script>
+<script>
+(function () {
+  var T = {
+    en: {
+      sub: "Hourly model of electricity and district heat in Uralsk, Kazakhstan: how much wind the city node can take, when surplus appears, and what an electric boiler with heat storage does with it.",
+      scenario: "Scenario", preset: "MW wind",
+      g1: "Wind and grid", g2: "City and CHP plant (assumptions)", g3: "Flexibility: power to heat", g4: "Emission factors",
+      windMW: "Wind capacity", exportMW: "Outer grid can take", loadGWh: "City consumption", chpMW: "CHP must-run output at design heat load", chpMinFrac: "CHP minimum load", chpSummerMW: "CHP must-run output in summer",
+      heatPeakMW: "District-heat design load", boilerMW: "Electric boiler", storageMWh: "Heat storage", efPower: "Gas-fired power", lossTarget: "Grid losses target",
+      k1: "Wind output", k2: "Wind used as electricity", k3: "Surplus wind", k4: "Surplus turned into heat", k5: "Left to curtail", k6: "Gas saved in boilers", k7: "CO₂ avoided: wind as electricity", k8: "CO₂ avoided: wind to heat", k9: "Wind the node can host",
+      cf: "capacity factor", ofWind: "of wind output", hours: "h a year", ofSurplus: "of the surplus", mcm: "mln m³", perYear: "a year", hostNote: "unused surplus within 5 % of output", total: "CO₂ avoided in total", totalNote: "electricity + heat; grid losses separately: {c} kt",
+      flowTitle: "Annual energy flows of the city node", flowUnit: "GWh a year",
+      fWind: "Wind farm", fChp: "CHP, must-run", fGrid: "Other generation and import", fCity: "City load", fExp: "To outer grid", fBoiler: "Electric boiler → heat network", fCurt: "Curtailed", fHub: "City node",
+      weekTitle: "Load and generation", seasons: ["Winter","Spring","Summer","Autumn"], byH: "By hours", byD: "By days", dayAvg: "daily mean", monthsFull: ["January","February","March","April","May","June","July","August","September","October","November","December"], monthTitle: "Surplus wind by month, GWh", hostTitle: "Unused surplus versus wind capacity", checkTitle: "Model self-check",
+      lLoad: "City load", lSup: "Wind + CHP must-run", lChp: "CHP must-run", lSur: "Surplus", lAbs: "Taken by electric boiler", lSurM: "Surplus wind", lNo: "No flexibility", lWith: "With boiler and storage", lNow: "current scenario", mw: "MW", xHost: "Wind capacity, MW", yHost: "% of output",
+      months: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],
+      c1: "Wind output per 50 MW against the declared 150 GWh", c2: "Capacity factor from reanalysis wind at hub height, before calibration", c3: "Calibration multiplier of wind speed", c4: "Energy balance error", c5: "City load, min – max", c6: "Heating degree-days, base 18 °C (norm for Uralsk: about 4,360)", c7: "Heating season (norm SP RK 2.04-01-2017: 193 days)", c8: "Annual district-heat demand", c9: "CHP must-run generation (reported total for 2014: 320 GWh)",
+      days: "days",
+      v0: "At {w} MW the city node takes almost all the wind: surplus is {s}% of output. Wind as electricity avoids about {c} kt CO₂ a year.",
+      v1: "At {w} MW about {s}% of wind output ({g} GWh) is surplus in {h} hours a year. The electric boiler turns {a}% of it into heat.",
+      v2: "At {w} MW {s}% of wind output ({g} GWh) is surplus. The boiler takes {a}% of it; the rest needs a bigger boiler and storage or a stronger grid link.",
+      methodTitle: "Method, sources and limits",
+      method: "<ul><li><b>Weather:</b> NASA POWER (MERRA-2), hourly, 2025, 51.23°N 51.37°E: wind at 50 m, air temperature at 2 m. Stored in this file, so the panel works offline.</li><li><b>Wind farm:</b> wind speed is taken to a 100 m hub by the power law (exponent 0.14, IEC 61400-1) and passed through a generic power curve (cut-in 3, rated 12, cut-out 25 m/s). Speed is scaled so that 50 MW give the declared 150 GWh a year. The farm under construction has six 8.35 MW turbines about 100 m high.</li><li><b>City load:</b> the annual total is spread over hours by a typical daily shape, weekday factor and temperature. Assumption, not metered data.</li><li><b>Heat:</b> Q = Q<sub>design</sub>·(t<sub>in</sub> − t<sub>out</sub>)/(t<sub>in</sub> − t<sub>design</sub>) (Sokolov, District Heating and Heat Networks), t<sub>in</sub> = 18 °C, t<sub>design</sub> = −30 °C (coldest five-day period, 0.92: −29.6 °C in SP RK 2.04-01-2017), heating when the daily mean is below +8 °C, plus year-round hot water.</li><li><b>CHP plant:</b> in the heating season part of its electric output is tied to heat supply and cannot be reduced (must-run). Published data: installed 60.5 MW, available 48 MW.</li><li><b>Surplus:</b> wind + CHP must-run − city load − what the outer grid can take. The electric boiler (efficiency 0.99) turns surplus into heat, the storage (loss 0.05 % an hour) shifts it in time. This heat replaces gas burned in boilers (efficiency 0.9).</li><li><b>CO₂:</b> natural gas 56.1 t/TJ = 0.202 t/MWh (IPCC 2006); gas-fired electricity 0.5 t/MWh (range 0.4–0.6).</li></ul><p><b>Limits.</b> One weather year, a warm one. Load, heat and CHP numbers are assumptions from public sources. The grid is a single node; the link to the outer grid is one number. The West zone is being connected to the national grid by a 500 kV line planned for the end of 2027, which will raise this number. Economics are not calculated.</p>",
+      footer: "SteppeFlex Twin · Global Sustainability Challenge 2026–27 · Weather data: NASA POWER / MERRA-2 · Prototype code written with AI assistance."
+    },
+    ru: {
+      sub: "Почасовая модель электро- и теплоснабжения Уральска: сколько ветра может принять городской энергоузел, когда появляется избыток и что с ним делает электрокотёл с тепловым аккумулятором.",
+      scenario: "Сценарий", preset: "МВт ветра",
+      g1: "Ветер и сеть", g2: "Город и ТЭЦ (допущения)", g3: "Гибкость: электричество в тепло", g4: "Коэффициенты выбросов",
+      windMW: "Мощность ВЭС", exportMW: "Внешняя сеть может принять", loadGWh: "Потребление города", chpMW: "Вынужденная мощность ТЭЦ при расчётной тепловой нагрузке", chpMinFrac: "Минимальная нагрузка ТЭЦ", chpSummerMW: "Вынужденная мощность ТЭЦ летом",
+      heatPeakMW: "Расчётная тепловая нагрузка", boilerMW: "Электрокотёл", storageMWh: "Тепловой аккумулятор", efPower: "Газовая генерация", lossTarget: "Целевые потери в сетях",
+      k1: "Выработка ВЭС", k2: "Ветер, принятый как электроэнергия", k3: "Избыток ветра", k4: "Избыток, превращённый в тепло", k5: "Остаётся ограничить", k6: "Сэкономлено газа в котлах", k7: "CO₂: ветер как электроэнергия", k8: "CO₂: ветер в тепло", k9: "Узел принимает ВЭС до",
+      cf: "КИУМ", ofWind: "от выработки ВЭС", hours: "ч в году", ofSurplus: "от избытка", mcm: "млн м³", perYear: "в год", hostNote: "неиспользованный избыток до 5 % выработки", total: "Сокращение CO₂, всего", totalNote: "электроэнергия + тепло; потери в сетях отдельно: {c} тыс. т",
+      flowTitle: "Годовые потоки энергии городского узла", flowUnit: "ГВт·ч в год",
+      fWind: "ВЭС", fChp: "ТЭЦ, вынужденный режим", fGrid: "Прочая генерация и импорт", fCity: "Нагрузка города", fExp: "Во внешнюю сеть", fBoiler: "Электрокотёл → теплосеть", fCurt: "Ограничено", fHub: "Узел города",
+      weekTitle: "Нагрузка и генерация", seasons: ["Зима","Весна","Лето","Осень"], byH: "По часам", byD: "По дням", dayAvg: "среднее за сутки", monthsFull: ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"], monthTitle: "Избыток ветра по месяцам, ГВт·ч", hostTitle: "Неиспользованный избыток в зависимости от мощности ВЭС", checkTitle: "Самопроверка модели",
+      lLoad: "Нагрузка города", lSup: "Ветер + ТЭЦ (вынужденный режим)", lChp: "ТЭЦ (вынужденный режим)", lSur: "Избыток", lAbs: "Принял электрокотёл", lSurM: "Избыток ветра", lNo: "Без гибкости", lWith: "С котлом и аккумулятором", lNow: "текущий сценарий", mw: "МВт", xHost: "Мощность ВЭС, МВт", yHost: "% выработки",
+      months: ["Янв","Фев","Мар","Апр","Май","Июн","Июл","Авг","Сен","Окт","Ноя","Дек"],
+      c1: "Выработка ВЭС на 50 МВт и заявленные 150 ГВт·ч", c2: "КИУМ по ветру реанализа на высоте ступицы, до калибровки", c3: "Калибровочный множитель скорости ветра", c4: "Ошибка энергобаланса", c5: "Нагрузка города, мин – макс", c6: "Градусо-сутки отопления, база 18 °C (норма для Уральска около 4 360)", c7: "Отопительный сезон (норма по СП РК 2.04-01-2017: 193 сут)", c8: "Годовая потребность в тепле", c9: "Вынужденная выработка ТЭЦ (вся выработка за 2014 г.: 320 ГВт·ч)",
+      days: "сут",
+      v0: "При {w} МВт городской узел принимает почти весь ветер: избыток {s}% выработки. Ветер как электроэнергия сокращает около {c} тыс. т CO₂ в год.",
+      v1: "При {w} МВт около {s}% выработки ВЭС ({g} ГВт·ч) становится избытком в течение {h} часов в году. Электрокотёл превращает в тепло {a}% избытка.",
+      v2: "При {w} МВт {s}% выработки ВЭС ({g} ГВт·ч) становится избытком. Электрокотёл принимает {a}%; для остального нужны котёл и аккумулятор больше или более сильная связь с внешней сетью.",
+      methodTitle: "Метод, источники и ограничения",
+      method: "<ul><li><b>Погода:</b> NASA POWER (MERRA-2), почасовые данные за 2025 год, 51,23° с. ш. 51,37° в. д.: скорость ветра на 50 м, температура воздуха на 2 м. Данные встроены в файл, панель работает без интернета.</li><li><b>ВЭС:</b> скорость ветра приводится к высоте ступицы 100 м по степенному закону (показатель 0,14, IEC 61400-1) и пересчитывается в мощность по типовой кривой (включение 3, номинал 12, отключение 25 м/с). Скорость калибруется так, чтобы 50 МВт давали заявленные 150 ГВт·ч в год. На строящейся станции шесть установок по 8,35 МВт высотой около 100 м.</li><li><b>Нагрузка города:</b> годовой объём распределён по часам типовым суточным графиком с учётом выходных и температуры. Это допущение, а не данные учёта.</li><li><b>Тепло:</b> Q = Q<sub>р</sub>·(t<sub>в</sub> − t<sub>н</sub>)/(t<sub>в</sub> − t<sub>н.р</sub>) (Соколов Е. Я. «Теплофикация и тепловые сети»), t<sub>в</sub> = 18 °C, t<sub>н.р</sub> = −30 °C (наиболее холодная пятидневка обеспеченностью 0,92 по СП РК 2.04-01-2017: −29,6 °C), отопление при среднесуточной температуре ниже +8 °C, круглый год горячее водоснабжение.</li><li><b>ТЭЦ:</b> в отопительный сезон часть электрической мощности связана с отпуском тепла и не может быть снижена (вынужденный режим). По опубликованным данным, установленная мощность 60,5 МВт, располагаемая 48 МВт.</li><li><b>Избыток:</b> ветер + вынужденная выработка ТЭЦ − нагрузка города − приём внешней сети. Электрокотёл (КПД 0,99) превращает избыток в тепло, аккумулятор (потери 0,05 % в час) сдвигает его во времени. Это тепло замещает газ в котлах (КПД 0,9).</li><li><b>CO₂:</b> природный газ 56,1 т/ТДж = 0,202 т/МВт·ч (МГЭИК, 2006); газовая электрогенерация 0,5 т/МВт·ч (диапазон 0,4–0,6).</li></ul><p><b>Ограничения.</b> Один погодный год, причём тёплый. Нагрузка, тепло и параметры ТЭЦ заданы допущениями по открытым источникам. Сеть представлена одним узлом, связь с внешней сетью одним числом. Западную зону соединяют с ЕЭС Казахстана линией 500 кВ, ввод планируется к концу 2027 года; это увеличит приём внешней сети. Экономика не рассчитана.</p>",
+      footer: "SteppeFlex Twin · Global Sustainability Challenge 2026–27 · Погодные данные: NASA POWER / MERRA-2 · Код прототипа написан с помощью ИИ."
+    }
+  };
+  var SL = [
+    ["g1"], ["windMW", 0, 300, 1, "MW"], ["exportMW", 0, 100, 1, "MW"],
+    ["g3"], ["boilerMW", 0, 150, 1, "MW"], ["storageMWh", 0, 1000, 10, "MWh"],
+    ["g2"], ["loadGWh", 300, 700, 10, "GWh"], ["chpMW", 0, 61, 1, "MW"], ["chpMinFrac", 0.3, 0.8, 0.05, "%"], ["chpSummerMW", 0, 40, 1, "MW"], ["heatPeakMW", 200, 800, 10, "MW"],
+    ["g4"], ["efPower", 0.4, 0.6, 0.01, ""], ["lossTarget", 6, 13.4, 0.1, "%%"]
+  ];
+  var LIM = { windMW: [0, 1000], exportMW: [0, 1000], boilerMW: [0, 1000], storageMWh: [0, 5000], loadGWh: [100, 2000], chpMW: [0, 300], chpMinFrac: [0, 1], chpSummerMW: [0, 300], heatPeakMW: [50, 3000], efPower: [0.1, 1.2], lossTarget: [0, 13.43] };
+  var UNITS = { en: { MW: "MW", MWh: "MWh", GWh: "GWh", kt: "kt" }, ru: { MW: "МВт", MWh: "МВт·ч", GWh: "ГВт·ч", kt: "тыс. т" } };
+  var COL = { load: "#E03131", sup: "#1971C2", chp: "#E67700", sur: "#2F9E44", abs: "#1F3864", grey: "#adb5bd" };
+  var lang = "ru", P = {}, data = SFT.decode(WIND_ENC, TEMP_ENC), res, host = 0, curve = null, prev = {};
+  for (var k in SFT.DEFAULTS) P[k] = SFT.DEFAULTS[k];
+  var $ = function (id) { return document.getElementById(id); };
+  var t = function (key) { return T[lang][key]; };
+  var nf = function (x, d) { return x.toLocaleString(lang === "ru" ? "ru-RU" : "en-US", { minimumFractionDigits: d, maximumFractionDigits: d }); };
+  var fill = function (s, o) { return s.replace(/\{(\w)\}/g, function (_, c) { return o[c]; }); };
+  function dispVal(key, unit) { var v = P[key]; if (unit === "%") return Math.round(v * 100); if (unit === "%%") return Math.round(v * 10) / 10; return Math.round(v * 100) / 100; }
+  function unitLabel(unit) { return unit === "%" || unit === "%%" ? "%" : unit === "" ? (lang === "ru" ? "т/МВт·ч" : "t/MWh") : UNITS[lang][unit]; }
+  function buildControls() {
+    var h = "", open = false;
+    SL.forEach(function (s) {
+      if (s.length === 1) { if (open) h += "</div>"; h += '<div class="group"><span>' + t(s[0]) + "</span>"; open = true; return; }
+      var u = s[4], mn = u === "%" ? Math.round(s[1] * 100) : s[1], mx = u === "%" ? Math.round(s[2] * 100) : s[2], st = u === "%" ? 1 : s[3];
+      h += '<div class="ctl"><div class="row"><label for="n_' + s[0] + '">' + t(s[0]) + '</label><span class="num"><input type="number" id="n_' + s[0] + '" data-k="' + s[0] + '" data-u="' + u + '" step="any" inputmode="decimal" value="' + dispVal(s[0], u) + '"><span class="u">' + unitLabel(u) + '</span></span></div>' +
+        '<input type="range" aria-label="' + t(s[0]) + '" data-r="' + s[0] + '" data-u="' + u + '" min="' + mn + '" max="' + mx + '" step="' + st + '" value="' + dispVal(s[0], u) + '"></div>';
+    });
+    $("sliders").innerHTML = h + "</div>";
+    $("presets").innerHTML = [50, 150, 300].map(function (w) { return '<button data-w="' + w + '" class="' + (P.windMW === w ? "on" : "") + '">' + w + " " + t("preset") + "</button>"; }).join("");
+  }
+  // ---- animated numbers
+  var KP = [];
+  function kpi(id, label, val, dec, unit, sub, hl) { KP.push([id, val, dec]); return '<div class="kpi' + (hl ? " hl" : "") + '"><div class="l">' + label + '</div><div class="v"><span id="kv_' + id + '">' + nf(val, dec) + "</span><small>" + unit + '</small></div><div class="s">' + sub + "</div></div>"; }
+  var raf = 0;
+  function tween() {
+    var from = {}, list = KP.slice(), t0 = performance.now(), still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    list.forEach(function (q) { from[q[0]] = prev[q[0]] === undefined ? 0 : prev[q[0]]; prev[q[0]] = q[1]; });
+    cancelAnimationFrame(raf);
+    if (still) return;
+    (function step(now) {
+      var u = Math.min(1, (now - t0) / 450), e = 1 - Math.pow(1 - u, 3);
+      list.forEach(function (q) { var el = $("kv_" + q[0]); if (el) el.textContent = nf(from[q[0]] + (q[1] - from[q[0]]) * e, q[2]); });
+      if (u < 1) raf = requestAnimationFrame(step);
+    })(t0);
+  }
+  var hostTimer = 0;
+  function render() {
+    res = SFT.run(data, P);
+    var U = UNITS[lang], r = res, pct = function (x) { return nf(x * 100, 1) + "%"; };
+    var absShare = r.surplusGWh > 0 ? r.absorbedGWh / r.surplusGWh : 0, used = r.windGWh - r.surplusGWh;
+    KP = [];
+    $("kpis").innerHTML =
+      kpi("k1", t("k1"), r.windGWh, 0, U.GWh, t("cf") + " " + pct(r.windGWh * 1000 / (Math.max(P.windMW, 1e-9) * 8760))) +
+      kpi("k2", t("k2"), used, 1, U.GWh, pct(r.windGWh > 0 ? used / r.windGWh : 0) + " " + t("ofWind")) +
+      kpi("k7", t("k7"), r.co2WindKt, 1, U.kt, t("perYear")) +
+      kpi("k3", t("k3"), r.surplusGWh, 1, U.GWh, pct(r.surplusShare) + " " + t("ofWind") + " · " + nf(r.surplusHours, 0) + " " + t("hours")) +
+      kpi("k4", t("k4"), r.absorbedGWh, 1, U.GWh, pct(absShare) + " " + t("ofSurplus")) +
+      kpi("k8", t("k8"), r.co2HeatKt, 1, U.kt, t("k6") + ": " + nf(r.gasSavedMcm, 2) + " " + t("mcm")) +
+      kpi("k5", t("k5"), r.curtailedGWh, 1, U.GWh, pct(r.windGWh > 0 ? r.curtailedGWh / r.windGWh : 0) + " " + t("ofWind")) +
+      kpi("k9", t("k9"), host, 0, U.MW, t("hostNote")) +
+      kpi("kt", t("total"), r.co2WindKt + r.co2HeatKt, 1, U.kt, fill(t("totalNote"), { c: nf(r.co2LossKt, 1) }), true);
+    KP = KP.filter(function (q) { return q[0] !== 'k9'; });
+    tween();
+    var vk = r.surplusShare < 0.02 ? "v0" : (r.surplusShare < 0.2 ? "v1" : "v2");
+    $("verdict").textContent = fill(t(vk), { w: nf(P.windMW, 0), s: nf(r.surplusShare * 100, 1), g: nf(r.surplusGWh, 1), h: nf(r.surplusHours, 0), a: nf(absShare * 100, 0), c: nf(r.co2WindKt, 0) });
+    drawFlow(); drawWeek(); drawMonth(); drawChecks();
+    clearTimeout(hostTimer); hostTimer = setTimeout(slow, 120);
+  }
+  function slow() {
+    host = SFT.hosting(data, P, 0.05);
+    var el = $("kv_k9"), was = prev.k9 || 0; prev.k9 = host; if (el) el.textContent = nf(host, 0);
+    var xs = [], a = [], b = [], q = {}, k, mx = Math.max(300, Math.ceil(P.windMW / 50) * 50);
+    for (k in P) q[k] = P[k];
+    for (var w = 0; w <= mx; w += mx / 15) { q.windMW = Math.max(w, 1); q.boilerMW = P.boilerMW; q.storageMWh = P.storageMWh; var r1 = SFT.run(data, q); q.boilerMW = 0; q.storageMWh = 0; var r0 = SFT.run(data, q); xs.push(w); a.push(r0.curtailedGWh / r0.windGWh * 100); b.push(r1.curtailedGWh / r1.windGWh * 100); }
+    curve = { xs: xs, a: a, b: b, mx: mx }; drawHost();
+  }
+  // ---- flows
+  function drawFlow() {
+    var r = res, W = 900, H = 230, used = r.windGWh - r.surplusGWh;
+    var src = [[t("fWind"), r.windGWh, COL.sup, 44], [t("fChp"), r.chpGWh, COL.chp, 115], [t("fGrid"), r.gridGWh, COL.grey, 186]];
+    var dst = [[t("fCity"), r.loadGWh, COL.load, 32], [t("fExp"), r.exportedGWh, COL.sup, 86], [t("fBoiler"), r.absorbedGWh, COL.sur, 142], [t("fCurt"), r.curtailedGWh, "#868e96", 198]];
+    var mxv = Math.max(r.loadGWh, r.windGWh, 1), wd = function (v) { return v <= 0.05 ? 0 : 2 + 16 * Math.sqrt(v / mxv); };
+    var g = "", hx = 450, hy = 115;
+    src.forEach(function (s) {
+      var w = wd(s[1]);
+      if (w) g += '<path d="M235 ' + s[3] + " C330 " + s[3] + " 340 " + hy + " " + (hx - 46) + " " + hy + '" fill="none" stroke="' + s[2] + '" stroke-opacity=".25" stroke-width="' + w + '"/><path class="fl" d="M235 ' + s[3] + " C330 " + s[3] + " 340 " + hy + " " + (hx - 46) + " " + hy + '" fill="none" stroke="' + s[2] + '" stroke-width="' + Math.max(2, w / 3) + '"/>';
+      g += '<text x="225" y="' + (s[3] - 3) + '" text-anchor="end" font-size="13" fill="#1c1f23">' + s[0] + '</text><text x="225" y="' + (s[3] + 14) + '" text-anchor="end" font-size="13" font-weight="600" fill="#1c1f23">' + nf(s[1], s[1] < 10 ? 1 : 0) + "</text>";
+    });
+    dst.forEach(function (s) {
+      var w = wd(s[1]);
+      if (w) g += '<path d="M' + (hx + 46) + " " + hy + " C560 " + hy + " 570 " + s[3] + " 665 " + s[3] + '" fill="none" stroke="' + s[2] + '" stroke-opacity=".25" stroke-width="' + w + '"/><path class="fl" d="M' + (hx + 46) + " " + hy + " C560 " + hy + " 570 " + s[3] + " 665 " + s[3] + '" fill="none" stroke="' + s[2] + '" stroke-width="' + Math.max(2, w / 3) + '"/>';
+      g += '<text x="675" y="' + (s[3] - 3) + '" font-size="13" fill="' + (w ? "#1c1f23" : "#868e96") + '">' + s[0] + '</text><text x="675" y="' + (s[3] + 14) + '" font-size="13" font-weight="600" fill="' + (w ? "#1c1f23" : "#868e96") + '">' + nf(s[1], s[1] < 10 ? 1 : 0) + "</text>";
+    });
+    g += '<rect x="' + (hx - 46) + '" y="' + (hy - 30) + '" width="92" height="60" rx="6" fill="#000a26"/><text x="' + hx + '" y="' + (hy + 5) + '" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">' + t("fHub") + "</text>";
+    // small turbine icon
+    g += '<g transform="translate(22,44)"><line x1="0" y1="0" x2="0" y2="26" stroke="#1971C2" stroke-width="2.5"/><g class="rotor"><path d="M0 0 L0 -17 M0 0 L14.7 8.5 M0 0 L-14.7 8.5" stroke="#1971C2" stroke-width="3" stroke-linecap="round"/><circle r="2.5" fill="#1971C2"/><circle r="18" fill="none"/></g></g>';
+    $("chartFlow").innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + t("flowTitle") + '">' + g + "</svg>";
+  }
+  // ---- period chart: season -> month -> by hours / by days
+  var WK = null, SEAS = [[11, 0, 1], [2, 3, 4], [5, 6, 7], [8, 9, 10]], MD = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], VW = { season: 0, month: 0, mode: "h" };
+  function buildPick() {
+    $("segSeason").innerHTML = t("seasons").map(function (n, i) { return '<button data-season="' + i + '" class="' + (VW.season === i ? "on" : "") + '">' + n + "</button>"; }).join("");
+    $("segMonth").innerHTML = SEAS[VW.season].map(function (m) { return '<button data-month="' + m + '" class="' + (VW.month === m ? "on" : "") + '">' + t("monthsFull")[m] + "</button>"; }).join("");
+    $("segMode").innerHTML = [["h", "byH"], ["d", "byD"]].map(function (q) { return '<button data-mode="' + q[0] + '" class="' + (VW.mode === q[0] ? "on" : "") + '">' + t(q[1]) + "</button>"; }).join("");
+  }
+  function drawWeek() {
+    var s = res.series, m = VW.month, daily = VW.mode === "d", i0 = 0, k, j, i;
+    for (k = 0; k < m; k++) i0 += MD[k] * 24;
+    var days = MD[m], n = daily ? days : days * 24, A = { load: [], sup: [], chp: [], sur: [], abs: [] };
+    for (j = 0; j < n; j++) {
+      var q = { load: 0, sup: 0, chp: 0, sur: 0, abs: 0 }, c = daily ? 24 : 1;
+      for (k = 0; k < c; k++) { i = i0 + j * c + k; q.load += s.load[i]; q.sup += s.wind[i] + s.chp[i]; q.chp += s.chp[i]; q.sur += s.surplus[i]; q.abs += s.absorbed[i]; }
+      for (k in q) A[k].push(q[k] / c);
+    }
+    var W = 900, H = 320, L = 46, R = 12, Tp = 12, B = 28, mx = 10;
+    for (j = 0; j < n; j++) mx = Math.max(mx, A.load[j], A.sup[j]);
+    var stp = mx <= 100 ? 20 : mx <= 200 ? 40 : mx <= 400 ? 80 : 150; mx = Math.ceil(mx / stp) * stp;
+    var X = function (j) { return L + j / (n - 1) * (W - L - R); }, Y = function (v) { return Tp + (1 - v / mx) * (H - Tp - B); };
+    var path = function (arr) { var d = ""; for (var j = 0; j < n; j++) d += (j ? "L" : "M") + X(j).toFixed(1) + " " + Y(arr[j]).toFixed(1); return d; };
+    var g = "";
+    for (var v = 0; v <= mx + 1e-9; v += stp) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#e9ecef"/><text x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="12" fill="#5b6169">' + Math.round(v) + "</text>";
+    for (var dI = 0; dI < days; dI++) {
+      var xx = daily ? X(dI) : X(dI * 24 + 12);
+      if (dI === 0 || (dI + 1) % (daily ? 2 : 3) === 0) g += '<text x="' + xx + '" y="' + (H - 8) + '" text-anchor="middle" font-size="12" fill="#5b6169">' + (dI + 1) + "</text>";
+      if (!daily && dI) g += '<line x1="' + X(dI * 24) + '" x2="' + X(dI * 24) + '" y1="' + Tp + '" y2="' + (H - B) + '" stroke="#f1f3f5"/>';
+    }
+    var area = "";
+    if (daily) {   // daily mean surplus as bars from the baseline
+      var bw = (W - L - R) / (n - 1) * 0.6;
+      for (j = 0; j < n; j++) if (A.sur[j] > 0.01) area += '<rect class="bar" x="' + (X(j) - bw / 2) + '" y="' + Y(A.sur[j]) + '" width="' + bw + '" height="' + (Y(0) - Y(A.sur[j])) + '" rx="2" fill="' + COL.sur + '" fill-opacity=".45"/>';
+    } else {       // hourly: area between supply and load where supply is higher
+      var d = "", a0 = -1, p;
+      for (j = 0; j <= n; j++) {
+        var on = j < n && A.sup[j] > A.load[j];
+        if (on && a0 < 0) a0 = j;
+        if (!on && a0 >= 0) { d += "M" + X(a0).toFixed(1) + " " + Y(A.sup[a0]).toFixed(1); for (p = a0 + 1; p < j; p++) d += "L" + X(p).toFixed(1) + " " + Y(A.sup[p]).toFixed(1); for (p = j - 1; p >= a0; p--) d += "L" + X(p).toFixed(1) + " " + Y(A.load[p]).toFixed(1); d += "Z"; a0 = -1; }
+      }
+      area = '<path class="ar" d="' + d + '" fill="' + COL.sur + '" fill-opacity=".28"/>';
+    }
+    var lw = daily ? 2.4 : 1.6;
+    $("chartWeek").innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + t("weekTitle") + '">' + g + area +
+      '<path class="ln" pathLength="1" d="' + path(A.chp) + '" fill="none" stroke="' + COL.chp + '" stroke-width="' + lw + '" stroke-linejoin="round"/>' +
+      '<path class="ln" pathLength="1" d="' + path(A.sup) + '" fill="none" stroke="' + COL.sup + '" stroke-width="' + lw + '" stroke-linejoin="round"/>' +
+      '<path class="ln" pathLength="1" d="' + path(A.load) + '" fill="none" stroke="' + COL.load + '" stroke-width="' + (lw + 0.4) + '" stroke-linejoin="round"/>' +
+      '<text x="' + (L + 4) + '" y="' + (Tp + 10) + '" font-size="12" fill="#5b6169">' + t("mw") + '</text><g id="cross" opacity="0"><line id="cl" y1="' + Tp + '" y2="' + (H - B) + '" stroke="#495057" stroke-dasharray="3 3"/><circle id="cA" r="4.5" fill="' + COL.load + '" stroke="#fff" stroke-width="2"/><circle id="cB" r="4.5" fill="' + COL.sup + '" stroke="#fff" stroke-width="2"/><circle id="cC" r="4.5" fill="' + COL.chp + '" stroke="#fff" stroke-width="2"/></g></svg>';
+    WK = { n: n, W: W, L: L, R: R, X: X, Y: Y, A: A, daily: daily, m: m };
+    $("weekLabel").textContent = t("monthsFull")[m] + " 2025" + (daily ? ", " + t("dayAvg") : "");
+    $("legendWeek").innerHTML = '<span><i style="background:' + COL.load + '"></i>' + t("lLoad") + '</span><span><i style="background:' + COL.sup + '"></i>' + t("lSup") + '</span><span><i style="background:' + COL.chp + '"></i>' + t("lChp") + '</span><span><i style="background:' + COL.sur + ';opacity:.45;height:10px"></i>' + t("lSur") + "</span>";
+  }
+  function weekHover(e) {
+    if (!WK) return; var svg = $("chartWeek").firstChild, bx = svg.getBoundingClientRect(), x = (e.clientX - bx.left) / bx.width * WK.W;
+    var j = Math.round((x - WK.L) / (WK.W - WK.L - WK.R) * (WK.n - 1)), tip = $("tipWeek"), cr = $("cross");
+    if (j < 0 || j >= WK.n) { tip.style.opacity = 0; cr.setAttribute("opacity", 0); return; }
+    var A = WK.A, sx = WK.X(j), U = UNITS[lang].MW, day = WK.daily ? j + 1 : Math.floor(j / 24) + 1;
+    cr.setAttribute("opacity", 1); $("cl").setAttribute("x1", sx); $("cl").setAttribute("x2", sx);
+    [["cA", A.load[j]], ["cB", A.sup[j]], ["cC", A.chp[j]]].forEach(function (q) { $(q[0]).setAttribute("cx", sx); $(q[0]).setAttribute("cy", WK.Y(q[1])); });
+    var row = function (c, l, v) { return '<div><i style="background:' + c + '"></i>' + l + ": <b>" + nf(v, 1) + "</b> " + U + "</div>"; };
+    tip.innerHTML = "<div><b>" + day + " " + t("months")[WK.m] + (WK.daily ? ", " + t("dayAvg") : ", " + ("0" + (j % 24)).slice(-2) + ":00") + "</b></div>" + row(COL.load, t("lLoad"), A.load[j]) + row(COL.sup, t("lSup"), A.sup[j]) + row(COL.chp, t("lChp"), A.chp[j]) + row(COL.sur, t("lSur"), A.sur[j]) + row(COL.abs, t("lAbs"), A.abs[j]);
+    var px = sx / WK.W * bx.width, left = px + 14; if (left + tip.offsetWidth > bx.width) left = px - tip.offsetWidth - 14;
+    tip.style.left = left + "px"; tip.style.top = "14px"; tip.style.opacity = 1;
+  }
+  function drawMonth() {
+    var m = res.monthly, W = 560, H = 250, L = 42, R = 8, Tp = 18, B = 26, mx = 1;
+    m.forEach(function (q) { mx = Math.max(mx, q.surplus); });
+    var step = mx <= 2 ? 0.5 : mx <= 8 ? 2 : mx <= 20 ? 5 : mx <= 50 ? 10 : 20; mx = Math.ceil(mx / step) * step;
+    var bw = (W - L - R) / 12, Y = function (v) { return Tp + (1 - v / mx) * (H - Tp - B); }, g = "";
+    for (var v = 0; v <= mx + 1e-9; v += step) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#e9ecef"/><text x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="12" fill="#5b6169">' + nf(v, step < 1 ? 1 : 0) + "</text>";
+    m.forEach(function (q, i) {
+      var x = L + i * bw + bw * 0.16, w = bw * 0.68;
+      g += '<rect class="bar" rx="2" x="' + x + '" y="' + Y(q.surplus) + '" width="' + w + '" height="' + (Y(0) - Y(q.surplus)) + '" fill="#b2f2bb"><title>' + t("months")[i] + " · " + t("lSurM") + ": " + nf(q.surplus, 1) + "</title></rect>" +
+        '<rect class="bar" rx="2" x="' + (x + 2) + '" y="' + Y(q.absorbed) + '" width="' + (w - 4) + '" height="' + (Y(0) - Y(q.absorbed)) + '" fill="' + COL.sur + '"><title>' + t("months")[i] + " · " + t("lAbs") + ": " + nf(q.absorbed, 1) + "</title></rect>" +
+        (q.surplus >= mx * 0.04 ? '<text x="' + (x + w / 2) + '" y="' + (Y(q.surplus) - 4) + '" text-anchor="middle" font-size="11.5" fill="#1c1f23">' + nf(q.surplus, 1) + "</text>" : "") +
+        '<text x="' + (x + w / 2) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="12" fill="#5b6169">' + t("months")[i] + "</text>";
+    });
+    $("chartMonth").innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + t("monthTitle") + '">' + g + "</svg>";
+    $("legendMonth").innerHTML = '<span><i style="background:#b2f2bb;height:10px"></i>' + t("lSurM") + '</span><span><i style="background:' + COL.sur + ';height:10px"></i>' + t("lAbs") + "</span>";
+  }
+  function drawHost() {
+    if (!curve) return;
+    var c = curve, W = 560, H = 250, L = 42, R = 12, Tp = 18, B = 40, mx = Math.max(10, Math.ceil(Math.max.apply(null, c.a) / 10) * 10);
+    var X = function (w) { return L + w / c.mx * (W - L - R); }, Y = function (v) { return Tp + (1 - v / mx) * (H - Tp - B); }, g = "", i;
+    for (var v = 0; v <= mx; v += mx / 5) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="#e9ecef"/><text x="' + (L - 6) + '" y="' + (Y(v) + 4) + '" text-anchor="end" font-size="12" fill="#5b6169">' + Math.round(v) + "</text>";
+    for (var w = 0; w <= c.mx; w += c.mx / 6) g += '<text x="' + X(w) + '" y="' + (H - B + 16) + '" text-anchor="middle" font-size="12" fill="#5b6169">' + Math.round(w) + "</text>";
+    var pth = function (arr) { var d = ""; for (i = 0; i < c.xs.length; i++) d += (i ? "L" : "M") + X(c.xs[i]).toFixed(1) + " " + Y(arr[i]).toFixed(1); return d; };
+    g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(5) + '" y2="' + Y(5) + '" stroke="#495057" stroke-dasharray="4 4"/><text x="' + (W - R) + '" y="' + (Y(5) - 5) + '" text-anchor="end" font-size="11.5" fill="#495057">5 %</text>';
+    g += '<path class="ln" pathLength="1" d="' + pth(c.a) + '" fill="none" stroke="' + COL.load + '" stroke-width="2.2"/><path class="ln" pathLength="1" d="' + pth(c.b) + '" fill="none" stroke="' + COL.sur + '" stroke-width="2.2"/>';
+    var cs = res.windGWh > 0 ? res.curtailedGWh / res.windGWh * 100 : 0, wx = Math.min(P.windMW, c.mx);
+    g += '<line x1="' + X(wx) + '" x2="' + X(wx) + '" y1="' + Tp + '" y2="' + (H - B) + '" stroke="#adb5bd"/><circle cx="' + X(wx) + '" cy="' + Y(Math.min(cs, mx)) + '" r="5" fill="' + COL.sur + '" stroke="#fff" stroke-width="2"><title>' + t("lNow") + ": " + nf(cs, 1) + ' %</title></circle>';
+    g += '<text x="' + ((L + W - R) / 2) + '" y="' + (H - 6) + '" text-anchor="middle" font-size="12" fill="#5b6169">' + t("xHost") + '</text><text x="' + (L + 4) + '" y="' + (Tp - 5) + '" font-size="12" fill="#5b6169">' + t("yHost") + "</text>";
+    $("chartHost").innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + t("hostTitle") + '">' + g + "</svg>";
+    $("legendHost").innerHTML = '<span><i style="background:' + COL.load + '"></i>' + t("lNo") + '</span><span><i style="background:' + COL.sur + '"></i>' + t("lWith") + '</span><span><i style="background:' + COL.sur + ';width:9px;height:9px;border-radius:50%"></i>' + t("lNow") + "</span>";
+  }
+  function drawChecks() {
+    var r = res, U = UNITS[lang], per50 = P.windMW > 0 ? r.windGWh * 50 / P.windMW : 0;
+    var rows = [
+      [t("c1"), nf(per50, 1) + " " + U.GWh], [t("c2"), nf(r.rawCF * 100, 1) + "%"], [t("c3"), "× " + nf(r.kCal / Math.pow(2, 0.14), 2)],
+      [t("c4"), r.balanceErr < 1e-9 ? "0" : r.balanceErr.toExponential(1)], [t("c5"), nf(r.loadMin, 0) + " – " + nf(r.loadMax, 0) + " " + U.MW],
+      [t("c6"), nf(r.hdd, 0)], [t("c7"), nf(r.heatingHours / 24, 0) + " " + t("days")], [t("c8"), nf(r.heatGWh, 0) + " " + U.GWh], [t("c9"), nf(r.chpGWh, 0) + " " + U.GWh]
+    ];
+    $("checks").innerHTML = rows.map(function (q) { return "<tr><td>" + q[0] + "</td><td>" + q[1] + "</td></tr>"; }).join("");
+  }
+  function replay() { var m = document.querySelector("main"); m.classList.remove("anim"); void m.offsetWidth; m.classList.add("anim"); }
+  function setLang(l) {
+    lang = l; document.documentElement.lang = l;
+    document.querySelectorAll("[data-t]").forEach(function (e) { e.textContent = t(e.getAttribute("data-t")); });
+    document.querySelectorAll(".lang button").forEach(function (b) { b.className = b.getAttribute("data-lang") === l ? "on" : ""; });
+    $("method").innerHTML = t("method");
+    buildControls(); buildPick(); render(); replay();
+  }
+  function setParam(k, shown, u) { var v = +shown; if (!isFinite(v)) return false; if (u === "%") v = v / 100; var lim = LIM[k]; if (lim) v = Math.min(lim[1], Math.max(lim[0], v)); P[k] = v; return true; }
+  function syncPresets() { document.querySelectorAll("#presets button").forEach(function (b) { b.className = +b.getAttribute("data-w") === P.windMW ? "on" : ""; }); }
+  function still() { document.querySelector("main").classList.remove("anim"); }
+  document.addEventListener("input", function (e) {
+    var el = e.target, k = el.getAttribute && el.getAttribute("data-k"), r = el.getAttribute && el.getAttribute("data-r");
+    if (k) { if (el.value === "" || !setParam(k, el.value, el.getAttribute("data-u"))) return; var sl = document.querySelector('input[data-r="' + k + '"]'); if (sl) sl.value = el.value; syncPresets(); still(); render(); }
+    else if (r) { setParam(r, el.value, el.getAttribute("data-u")); var nb = $("n_" + r); if (nb) nb.value = dispVal(r, el.getAttribute("data-u")); syncPresets(); still(); render(); }
+  });
+  document.addEventListener("change", function (e) {
+    var el = e.target, k = el.getAttribute && el.getAttribute("data-k");
+    if (k) { el.value = dispVal(k, el.getAttribute("data-u")); var sl = document.querySelector('input[data-r="' + k + '"]'); if (sl) sl.value = el.value; }
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target;
+    if (b.getAttribute && b.getAttribute("data-lang")) setLang(b.getAttribute("data-lang"));
+    var ga = function (n) { return b.getAttribute ? b.getAttribute(n) : null; }, redo = false;
+    if (ga("data-season") !== null) { VW.season = +ga("data-season"); VW.month = SEAS[VW.season][0]; redo = true; }
+    if (ga("data-month") !== null) { VW.month = +ga("data-month"); redo = true; }
+    if (ga("data-mode")) { VW.mode = ga("data-mode"); redo = true; }
+    if (redo) { buildPick(); drawWeek(); var cw = $("chartWeek"); cw.classList.remove("anim"); void cw.offsetWidth; cw.classList.add("anim"); }
+    if (b.getAttribute && b.getAttribute("data-w")) { P.windMW = +b.getAttribute("data-w"); buildControls(); render(); replay(); }
+  });
+  $("chartWeek").addEventListener("mousemove", weekHover);
+  $("chartWeek").addEventListener("mouseleave", function () { $("tipWeek").style.opacity = 0; var c = $("cross"); if (c) c.setAttribute("opacity", 0); });
+  setLang("ru");
+})();
+</script>
+</body>
+</html>
